@@ -17,7 +17,7 @@ export function PaymentList({ organizationId, payments, canReverse }: Props) {
     <ul className="divide-y rounded-lg border bg-card">
       {payments.map(({ id, reference, state, amount_minor: amount, paid_on: day, recorded_by: person, reversal }) => (
         <li key={id} className="flex flex-wrap items-center gap-x-6 gap-y-2 px-4 py-3">
-          <div className="grid min-w-0 flex-1 gap-0.5">
+          <div className="grid min-w-0 basis-full gap-0.5 sm:flex-1 sm:basis-0">
             <p className="flex flex-wrap items-center gap-x-3 gap-y-1 font-medium">
               {reference} <StatusBadge {...PAYMENT_STATES[state]} />
             </p>

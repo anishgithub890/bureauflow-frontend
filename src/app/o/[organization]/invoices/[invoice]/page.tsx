@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import { DocumentActivity } from "@/features/activity/document-activity";
 import { Details } from "@/components/details";
 import { EmptyState } from "@/components/list";
 import { Page, PageSection } from "@/components/page";
@@ -111,6 +112,7 @@ export default async function InvoicePage({ params }: PageProps<"/o/[organizatio
           )}
         </PageSection>
       )}
+      <DocumentActivity organizationId={id} kind="invoices" id={invoiceId} />
     </Page>
   );
 }

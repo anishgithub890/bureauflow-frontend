@@ -8,12 +8,12 @@ export const PROXY_PREFIX = "/api/bff";
 export const MAX_BODY_BYTES = 1024 * 1024;
 const TIMEOUT_MS = 15_000;
 const REQUEST_HEADERS = ["accept", "content-type", "idempotency-key", "x-organization-id"];
-const RESPONSE_HEADERS = ["content-type", "retry-after"];
+const RESPONSE_HEADERS = ["content-type", "content-disposition", "retry-after"];
 const UUID = "[0-9a-fA-F]{8}(?:-[0-9a-fA-F]{4}){3}-[0-9a-fA-F]{12}";
 
 const known = operations.map(({ method, path }) => ({
   method: method as string,
-  pattern: new RegExp(`^${path.replaceAll(/\{\w+\}/g, UUID)}$`),
+  pattern: new RegExp(`^${path.replaceAll(".", "\\.").replaceAll(/\{\w+\}/g, UUID)}$`),
 }));
 
 /** Tells whether the API contract contains this operation. Encoded or relative paths never match. */

@@ -65,10 +65,6 @@ export type SectionKey = keyof typeof SECTIONS;
 
 export const SECTION_KEYS = Object.keys(SECTIONS) as readonly SectionKey[];
 
-export function isSectionKey(value: string): value is SectionKey {
-  return Object.hasOwn(SECTIONS, value);
-}
-
 /** The sections to show, in menu order. */
 export function visibleSections(permissions: ReadonlySet<string>): SectionKey[] {
   return SECTION_KEYS.filter((key) => permissions.has(SECTIONS[key].permission));

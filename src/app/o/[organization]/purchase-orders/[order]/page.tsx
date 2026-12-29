@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import { DocumentActivity } from "@/features/activity/document-activity";
 import { Details } from "@/components/details";
 import { Page, PageSection } from "@/components/page";
 import { PriceLines } from "@/components/price-lines";
@@ -127,6 +128,7 @@ export default async function OrderPage({ params }: PageProps<"/o/[organization]
           <ApprovalHistory tasks={order.approvals} />
         </PageSection>
       )}
+      <DocumentActivity organizationId={id} kind="purchase-orders" id={orderId} />
     </Page>
   );
 }

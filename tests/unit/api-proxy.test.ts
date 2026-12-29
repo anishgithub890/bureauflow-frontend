@@ -21,6 +21,7 @@ describe("isKnownOperation", () => {
     ["GET", "/me"],
     ["POST", `/requisitions/${id}/submit`],
     ["PATCH", `/requisitions/${id}`],
+    ["GET", "/reports/spend.csv"],
   ])("knows %s %s", (method, path) => expect(isKnownOperation(method, path)).toBe(true));
 
   test.each([
@@ -29,12 +30,21 @@ describe("isKnownOperation", () => {
     ["GET", "/requisitions/../me"],
     ["GET", "/requisitions/%2e%2e"],
     ["GET", "/me/"],
+    ["GET", "/reports/spendXcsv"],
     ["GET", "//evil.test/me"],
     ["GET", "/members/x/roles"],
   ])("refuses %s %s", (method, path) => expect(isKnownOperation(method, path)).toBe(false));
 });
 
 describe("forwardToApi", () => {
+  test("keeps the file name of a download", async () => {
+    const headers = { "content-disposition": 'attachment; filename="spend.csv"', "set-cookie": "a=b" };
+    const { call } = setup(async () => new Response("a,b", { headers }));
+    const answer = await call("/reports/spend.csv");
+    expect(answer.headers.get("content-disposition")).toBe('attachment; filename="spend.csv"');
+    expect(answer.headers.has("set-cookie")).toBe(false);
+  });
+
   test("adds the token and passes on only the expected headers", async () => {
     const { call, send } = setup();
     await call("/projects?limit=5", {

@@ -1,5 +1,6 @@
 import type { ReactNode } from "react";
 import type { components } from "@/generated/api";
+import { NotificationBell } from "@/features/notifications/notification-bell";
 import type { SectionKey } from "@/lib/sections";
 import { MainNavigation } from "./main-navigation";
 import { MobileNavigation } from "./mobile-navigation";
@@ -35,7 +36,8 @@ export function AppShell({ user, organization, organizations, sections, children
         <header className="flex min-h-14 items-center gap-2 border-b bg-card px-3 lg:px-6 print:hidden">
           <MobileNavigation slug={organization.slug} sections={sections} />
           <OrganizationMenu current={organization} organizations={organizations} />
-          <div className="ml-auto flex items-center gap-3">
+          <div className="ml-auto flex items-center gap-1 lg:gap-3">
+            <NotificationBell organizationId={organization.id} slug={organization.slug} />
             <UserMenu user={user} />
           </div>
         </header>

@@ -53,7 +53,7 @@ const status = (page: Page, text: string) =>
   expect(page.getByRole("banner").or(page.getByRole("main")).getByText(text, { exact: true }).first()).toBeVisible();
 
 test("three people buy something, from the budget to the closed order", async ({ page: chen, browser }) => {
-  test.setTimeout(240_000);
+  test.setTimeout(95_000);
   await chen.goto("/login?returnTo=/onboarding");
   await logIn(chen, "chen");
   await chen.waitForURL("/onboarding");
@@ -251,6 +251,36 @@ test("three people buy something, from the budget to the closed order", async ({
     await saveDialog(buyer, "Close order", "Close order");
     await status(buyer, "Closed");
     await expect(buyer.getByText("(done)")).toHaveCount(6);
+  });
+
+  await test.step("everyone can follow what happened", async () => {
+    await buyer.getByLabel("Your comment").fill("Thank you, all done.");
+    await button(buyer, "Add comment").click();
+    await expect(buyer.getByRole("list", { name: "Comments" })).toContainText("Thank you, all done.");
+    const history = buyer.getByRole("list", { name: "History" });
+    await expect(history).toContainText("Order closed");
+    await expect(history).toContainText("Delivery confirmed");
+
+    await finance.goto(at("dashboard"));
+    await finance.getByRole("link", { name: /^Notifications, \d+ unread$/ }).click();
+    await finance
+      .getByRole("link", { name: /needs your approval/ })
+      .first()
+      .click();
+    await expect(finance).toHaveURL(/\/(requisitions|purchase-orders|budgets)\//);
+    await finance.goto(at("notifications"));
+    await button(finance, "Mark all as read").click();
+    await expect(finance.getByRole("link", { name: "Notifications", exact: true })).toBeVisible();
+    await expect(finance.getByText("New", { exact: true })).toHaveCount(0);
+
+    await finance.goto(at("reports"));
+    const file = finance.waitForEvent("download");
+    await button(finance, "Download spending").click();
+    expect((await file).suggestedFilename()).toMatch(/\.csv$/);
+
+    await chen.goto(at("audit-log"));
+    await expect(chen.getByRole("cell", { name: "Order closed" })).toBeVisible();
+    await expectNoSidewaysScroll(chen);
   });
 
   expect(errors.flat()).toEqual([]);

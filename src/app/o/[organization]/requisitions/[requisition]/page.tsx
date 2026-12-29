@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import { DocumentActivity } from "@/features/activity/document-activity";
 import { Details } from "@/components/details";
 import { LinkList } from "@/components/link-list";
 import { Page, PageSection } from "@/components/page";
@@ -125,6 +126,7 @@ export default async function RequisitionPage({ params }: Props) {
           <ApprovalHistory tasks={requisition.approvals} />
         </PageSection>
       )}
+      <DocumentActivity organizationId={id} kind="requisitions" id={requisitionId} />
     </Page>
   );
 }

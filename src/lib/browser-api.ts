@@ -43,6 +43,15 @@ export async function dataOf<T>(answer: Promise<{ data?: { data: T }; error?: Pr
   return data.data;
 }
 
+type PageAnswer<T> = { data?: { data: T[]; meta: { next_cursor?: string | null } }; error?: Problem };
+
+/** The same for one page of a list. */
+export async function pageOf<T>(answer: Promise<PageAnswer<T>>) {
+  const { data, error } = await answer;
+  if (!data) throw error ? new ApiProblem(error) : new Error("The API sent an empty answer");
+  return { items: data.data, nextCursor: data.meta.next_cursor ?? null };
+}
+
 /** Request parameters that say which organization a request is about. */
 export const inOrganization = (id: string) => ({ header: { "X-Organization-Id": id } });
 

@@ -6,6 +6,8 @@ if (existsSync(".env")) loadEnvFile(".env");
 
 /** Runs against the local backend and Keycloak ("make dev" there) and a production build of this app. */
 export default defineConfig({
+  // Without a limit, a repeated step would hide a failure until the whole test ends.
+  expect: { toPass: { timeout: 20_000 } },
   testDir: "tests/e2e",
   fullyParallel: true,
   forbidOnly: Boolean(process.env.CI),

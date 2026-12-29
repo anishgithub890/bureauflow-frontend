@@ -1,8 +1,8 @@
-import { render, screen, within } from "@testing-library/react";
-import userEvent from "@testing-library/user-event";
+import { screen, within } from "@testing-library/react";
 import { beforeEach, describe, expect, test, vi } from "vitest";
 import { AppShell } from "@/features/shell/app-shell";
 import { goTo } from "@/lib/go-to";
+import { renderApp, send } from "../support/api-calls";
 
 let pathname = "/o/acme/projects";
 vi.mock("next/navigation", () => ({ usePathname: () => pathname }));
@@ -12,7 +12,7 @@ const acme = { id: "1", name: "Acme Trading", slug: "acme" };
 const noor = { id: "2", name: "Al Noor", slug: "al-noor" };
 
 function setup() {
-  render(
+  return renderApp(
     <AppShell
       user={{ name: "Amira Demo", email: "amira@example.test" }}
       organization={acme}
@@ -22,11 +22,12 @@ function setup() {
       <h1>Page</h1>
     </AppShell>,
   );
-  return userEvent.setup();
 }
 
 beforeEach(() => {
   vi.resetAllMocks();
+  vi.stubGlobal("fetch", send);
+  send.mockResolvedValue(Response.json({ data: [], meta: { unread_count: 0 } }));
   pathname = "/o/acme/projects";
 });
 

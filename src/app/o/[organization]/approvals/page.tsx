@@ -1,24 +1,16 @@
 import type { Metadata } from "next";
 import { FilterForm } from "@/components/filter-form";
-import { LinkList, LinkRow } from "@/components/link-list";
+import { LinkList } from "@/components/link-list";
 import { EmptyState, ListPages } from "@/components/list";
 import { Page } from "@/components/page";
-import { StatusBadge } from "@/components/status-badge";
-import type { Schema } from "@/lib/api-types";
-import { formatTime } from "@/lib/dates";
-import { documentPath } from "@/lib/documents";
+import { TaskRow } from "@/features/approvals/task-row";
 import { firstValue } from "@/lib/first-value";
-import { formatMoney } from "@/lib/money";
 import { oneOf } from "@/lib/query";
 import { organizationPath, SECTIONS } from "@/lib/sections";
 import { stateKeys, stateOptions, TASK_STATES } from "@/lib/states";
 import { loadForPage, requireOrganization } from "@/server/page-access";
 
 export const metadata: Metadata = { title: SECTIONS.approvals.label };
-
-/** An order has no number before it is issued, so it is named after its requisition. */
-const nameOf = ({ subject_type: type, subject_number: number, requisition_number: request }: Schema<"ApprovalTask">) =>
-  type === "REQUISITION" ? `Request ${request ?? number ?? ""}` : `Order ${number ?? `for ${request ?? "a request"}`}`;
 
 export default async function ApprovalsPage({ params, searchParams }: PageProps<"/o/[organization]/approvals">) {
   const { id, slug } = await requireOrganization((await params).organization);
@@ -38,14 +30,7 @@ export default async function ApprovalsPage({ params, searchParams }: PageProps<
       {items.length > 0 ? (
         <LinkList>
           {items.map((task) => (
-            <LinkRow
-              key={task.id}
-              href={documentPath(slug, task.subject_type, task.subject_id)}
-              title={nameOf(task)}
-              status={<StatusBadge {...TASK_STATES[task.state]} />}
-              description={`${task.step_name} · since ${formatTime(task.created_at)}`}
-              amount={task.gross_minor === undefined ? undefined : formatMoney(task.gross_minor)}
-            />
+            <TaskRow key={task.id} slug={slug} task={task} />
           ))}
         </LinkList>
       ) : (
