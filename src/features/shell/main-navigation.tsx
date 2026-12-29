@@ -1,12 +1,17 @@
 "use client";
 
 import {
+  Building2,
+  ChartColumn,
   ClipboardList,
   FolderKanban,
   LayoutDashboard,
   ListChecks,
+  ReceiptText,
   ScrollText,
+  ShoppingCart,
   Stamp,
+  Truck,
   Users,
   Wallet,
   type LucideIcon,
@@ -19,9 +24,14 @@ const ICONS: Record<SectionKey | "dashboard", LucideIcon> = {
   dashboard: LayoutDashboard,
   requisitions: ClipboardList,
   approvals: Stamp,
+  "purchase-orders": ShoppingCart,
+  invoices: ReceiptText,
+  suppliers: Truck,
   projects: FolderKanban,
   budgets: Wallet,
+  reports: ChartColumn,
   members: Users,
+  company: Building2,
   "approval-rules": ListChecks,
   "audit-log": ScrollText,
 };

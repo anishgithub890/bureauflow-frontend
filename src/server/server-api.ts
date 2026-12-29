@@ -1,11 +1,12 @@
 import "server-only";
 import createClient from "openapi-fetch";
 import type { components, paths } from "@/generated/api";
-import { ApiFailure, NotVisible, Unauthenticated } from "./api-errors";
+import { createActivityReads } from "./activity-reads";
+import { bodyOf, everyItem, LARGEST_PAGE, organizationHeader, pageOf } from "./answers";
+import { ApiFailure } from "./api-errors";
+import { createPurchasingReads } from "./purchasing-reads";
 
 const TIMEOUT_MS = 10_000;
-const LARGEST_PAGE = 100;
-const HIDDEN = [400, 403, 404];
 
 export type Me = components["schemas"]["Me"];
 export type Organization = components["schemas"]["Organization"];
@@ -13,38 +14,11 @@ export type Organization = components["schemas"]["Organization"];
 export type Member = components["schemas"]["Member"];
 export type Project = components["schemas"]["Project"];
 export type OpenInvitation = components["schemas"]["Invitation"] & Readonly<{ isExpired: boolean }>;
-export type ListPage<T> = Readonly<{ items: T[]; nextCursor: string | null }>;
-
-type Answer<T> = Readonly<{ data?: T; response: Response }>;
-type PageAnswer<T> = Answer<{ data: T[]; meta: { next_cursor?: string | null } }>;
-
-/** Returns the body of a good answer and turns every other status into the right error. */
-function bodyOf<T>(path: string, { data, response }: Answer<T>): T {
-  if (data !== undefined) return data;
-  if (response.status === 401) throw new Unauthenticated();
-  const message = `GET ${path} answered ${response.status}`;
-  throw HIDDEN.includes(response.status) ? new NotVisible(message) : new ApiFailure(message);
-}
-
-function pageOf<T>(path: string, answer: PageAnswer<T>): ListPage<T> {
-  const { data, meta } = bodyOf(path, answer);
-  return { items: data, nextCursor: meta.next_cursor ?? null };
-}
-
-/** Reads a list page by page, only as far as the caller needs. */
-async function* everyItem<T>(load: (cursor?: string) => Promise<ListPage<T>>): AsyncGenerator<T> {
-  let cursor: string | null | undefined;
-  do {
-    const page: ListPage<T> = await load(cursor ?? undefined);
-    yield* page.items;
-    cursor = page.nextCursor;
-  } while (cursor);
-}
 
 type Options = Readonly<{ apiUrl: string; token: string; send?: (request: Request) => Promise<Response> }>;
 
 const listParams = (organizationId: string, cursor?: string, limit?: number) => ({
-  header: { "X-Organization-Id": organizationId },
+  ...organizationHeader(organizationId),
   query: { cursor, limit },
 });
 
@@ -69,12 +43,12 @@ export function createServerApi({ apiUrl, token, send = fetch }: Options) {
     pageOf("/projects", await client.GET("/projects", { params: listParams(organizationId, cursor, limit) }));
 
   const loadProject = async (organizationId: string, id: string): Promise<Project> => {
-    const params = { header: { "X-Organization-Id": organizationId }, path: { id } };
+    const params = { ...organizationHeader(organizationId), path: { id } };
     return bodyOf("/projects/{id}", await client.GET("/projects/{id}", { params })).data;
   };
 
   const loadPermissions = async (organizationId: string): Promise<ReadonlySet<string>> => {
-    const params = { header: { "X-Organization-Id": organizationId } };
+    const params = organizationHeader(organizationId);
     const { data } = bodyOf("/permissions", await client.GET("/permissions", { params }));
     return new Set(data.map(({ key }) => key));
   };
@@ -95,23 +69,35 @@ export function createServerApi({ apiUrl, token, send = fetch }: Options) {
     return all.filter(({ status }) => status === "ACTIVE");
   };
 
+  const listAllProjects = (organizationId: string): Promise<Project[]> =>
+    Array.fromAsync(everyItem((cursor) => listProjects(organizationId, cursor, LARGEST_PAGE)));
+
+  const loadOrganizationDetails = async (organizationId: string) => {
+    const params = organizationHeader(organizationId);
+    return bodyOf("/organization", await client.GET("/organization", { params })).data;
+  };
+
   const listSites = async (organizationId: string, projectId: string) => {
-    const params = { header: { "X-Organization-Id": organizationId }, query: { project_id: projectId } };
+    const params = { ...organizationHeader(organizationId), query: { project_id: projectId } };
     return bodyOf("/sites", await client.GET("/sites", { params })).data;
   };
 
   const listCostCategories = async (organizationId: string) => {
-    const params = { header: { "X-Organization-Id": organizationId } };
+    const params = organizationHeader(organizationId);
     return bodyOf("/cost-categories", await client.GET("/cost-categories", { params })).data;
   };
 
   return {
+    ...createPurchasingReads(client),
+    ...createActivityReads(client),
     loadMe,
     loadPermissions,
     listMembers,
     listActiveMembers,
     listOpenInvitations,
     listProjects,
+    listAllProjects,
+    loadOrganizationDetails,
     loadProject,
     listSites,
     listCostCategories,

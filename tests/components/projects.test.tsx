@@ -39,7 +39,7 @@ describe("projects", () => {
     await user.type(screen.getByLabelText("Name"), "Tower");
     await submit(user, "Add project");
     const body = { code: "P-01", name: "Tower" };
-    expect(await saved()).toEqual({ call: "POST /projects", organization: "org-1", body });
+    expect(await saved()).toMatchObject({ call: "POST /projects", organization: "org-1", body });
   });
 
   test("explains a code that is already used", async () => {
@@ -60,7 +60,7 @@ describe("projects", () => {
     await retype(user, "Name", "Marina Tower");
     await submit(user, "Save name");
     const body = { version: 3, name: "Marina Tower" };
-    expect(await saved()).toEqual({ call: "PATCH /projects/p-1", organization: "org-1", body });
+    expect(await saved()).toMatchObject({ call: "PATCH /projects/p-1", organization: "org-1", body });
   });
 
   test.each([
@@ -86,7 +86,7 @@ describe("sites and cost categories", () => {
     await user.type(screen.getByLabelText("Name"), "Gate 1");
     await submit(user, "Add site");
     const body = { project_id: "p-1", name: "Gate 1", address: "" };
-    expect(await saved()).toEqual({ call: "POST /sites", organization: "org-1", body });
+    expect(await saved()).toMatchObject({ call: "POST /sites", organization: "org-1", body });
   });
 
   test("edits a site and switches it off", async () => {
@@ -97,7 +97,7 @@ describe("sites and cost categories", () => {
     await user.click(screen.getByRole("checkbox", { name: "Can be used in new requests" }));
     await submit(user, "Save site");
     const body = { name: "Gate 1", address: "", is_active: false };
-    expect(await saved()).toEqual({ call: "PATCH /sites/s-1", organization: "org-1", body });
+    expect(await saved()).toMatchObject({ call: "PATCH /sites/s-1", organization: "org-1", body });
   });
 
   test("adds a cost category", async () => {
@@ -108,7 +108,11 @@ describe("sites and cost categories", () => {
     expect(await screen.findByText("Enter a name.")).toBeVisible();
     await user.type(screen.getByLabelText("Name"), "Steel");
     await submit(user, "Add category");
-    expect(await saved()).toEqual({ call: "POST /cost-categories", organization: "org-1", body: { name: "Steel" } });
+    expect(await saved()).toMatchObject({
+      call: "POST /cost-categories",
+      organization: "org-1",
+      body: { name: "Steel" },
+    });
   });
 
   test("edits a cost category and switches it on again", async () => {
@@ -120,7 +124,7 @@ describe("sites and cost categories", () => {
     await user.click(screen.getByRole("checkbox", { name: "Can be used in new requests" }));
     await submit(user, "Save category");
     const body = { name: "Steel", is_active: true };
-    expect(await saved()).toEqual({ call: "PATCH /cost-categories/c-1", organization: "org-1", body });
+    expect(await saved()).toMatchObject({ call: "PATCH /cost-categories/c-1", organization: "org-1", body });
   });
 });
 
@@ -140,7 +144,7 @@ describe("AssignPeople", () => {
     await user.click(screen.getByRole("checkbox", { name: "Dana" }));
     await submit(user, "Save people");
     const body = { version: 3, member_ids: ["m-1", "m-2"] };
-    expect(await saved()).toEqual({ call: "PUT /projects/p-1/members", organization: "org-1", body });
+    expect(await saved()).toMatchObject({ call: "PUT /projects/p-1/members", organization: "org-1", body });
   });
 
   test("can remove everyone", async () => {

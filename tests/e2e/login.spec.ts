@@ -16,7 +16,14 @@ test("log in, create an organization, see the allowed menu, log out @phone", asy
   const menu = page.getByRole("navigation", { name: "Main" });
   if (project.name === "phone") await open(page.getByRole("button", { name: "Open menu" }), menu);
   // The first member is an administrator, who may not see requisitions, approvals or budgets.
-  await expect(menu.getByRole("link")).toHaveText(["Dashboard", "Projects", "Members", "Approval rules", "Audit log"]);
+  await expect(menu.getByRole("link")).toHaveText([
+    "Dashboard",
+    "Projects",
+    "Members",
+    "Company details",
+    "Approval rules",
+    "Audit log",
+  ]);
   await menu.getByRole("link", { name: "Projects" }).click();
   await expect(page.getByRole("heading", { name: "Projects" })).toBeVisible();
   expect(errors).toEqual([]); // also proves the content security policy blocks nothing we need

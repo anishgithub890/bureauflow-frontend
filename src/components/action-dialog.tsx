@@ -68,15 +68,15 @@ export function DialogForm({ action, change, onSubmit, isDestructive = false, ch
 
 type ConfirmProps = Readonly<{
   action: string;
-  /** Makes the change */
-  confirm: () => Promise<unknown>;
+  /** Makes the change. The key stops it from happening twice. */
+  confirm: (idempotencyKey: string) => Promise<unknown>;
   onSaved: () => void;
   isDestructive?: boolean;
 }>;
 
 /** The content of an ActionDialog that only asks "are you sure?". */
 export function ConfirmForm({ action, confirm, onSaved, isDestructive }: ConfirmProps) {
-  const change = useSave(confirm, onSaved);
+  const change = useSave((_: undefined, key) => confirm(key), onSaved);
   return (
     <DialogForm
       action={action}

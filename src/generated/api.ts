@@ -38,6 +38,32 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/organization": {
+        parameters: {
+            query?: never;
+            header: {
+                "X-Organization-Id": components["parameters"]["OrganizationId"];
+            };
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get the current organization
+         * @description Includes what issued orders print about the buyer.
+         */
+        get: operations["getOrganization"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /**
+         * Edit the details printed on orders
+         * @description Needs member.manage. Orders already issued keep the old details.
+         */
+        patch: operations["updateOrganization"];
+        trace?: never;
+    };
     "/permissions": {
         parameters: {
             query?: never;
@@ -568,6 +594,266 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/suppliers": {
+        parameters: {
+            query?: never;
+            header: {
+                "X-Organization-Id": components["parameters"]["OrganizationId"];
+            };
+            path?: never;
+            cookie?: never;
+        };
+        /** List suppliers */
+        get: operations["listSuppliers"];
+        put?: never;
+        /** Add a supplier */
+        post: operations["createSupplier"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/suppliers/{id}": {
+        parameters: {
+            query?: never;
+            header: {
+                "X-Organization-Id": components["parameters"]["OrganizationId"];
+            };
+            path: {
+                id: components["parameters"]["Id"];
+            };
+            cookie?: never;
+        };
+        /** Get a supplier */
+        get: operations["getSupplier"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /**
+         * Edit or deactivate a supplier
+         * @description Inactive suppliers cannot be quoted or ordered from. The code never changes. Orders already issued keep the old details.
+         */
+        patch: operations["updateSupplier"];
+        trace?: never;
+    };
+    "/requisitions/{id}/quotations": {
+        parameters: {
+            query?: never;
+            header: {
+                "X-Organization-Id": components["parameters"]["OrganizationId"];
+            };
+            path: {
+                id: components["parameters"]["Id"];
+            };
+            cookie?: never;
+        };
+        /** Compare the quotations of a requisition */
+        get: operations["listQuotations"];
+        put?: never;
+        /**
+         * Save a draft quotation
+         * @description The requisition must be approved. Quantity and unit always come from the requisition line.
+         */
+        post: operations["createQuotation"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/quotations/{id}": {
+        parameters: {
+            query?: never;
+            header: {
+                "X-Organization-Id": components["parameters"]["OrganizationId"];
+            };
+            path: {
+                id: components["parameters"]["Id"];
+            };
+            cookie?: never;
+        };
+        /** Get a quotation */
+        get: operations["getQuotation"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /**
+         * Edit a draft quotation
+         * @description If `lines` or `charges` is sent it replaces that whole list.
+         */
+        patch: operations["updateQuotation"];
+        trace?: never;
+    };
+    "/quotations/{id}/record": {
+        parameters: {
+            query?: never;
+            header: {
+                "X-Organization-Id": components["parameters"]["OrganizationId"];
+            };
+            path: {
+                id: components["parameters"]["Id"];
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Fix a complete quotation
+         * @description Every requisition line needs a price, or the answer is 422 `quotation_incomplete`. A recorded quotation cannot be edited; a correction is a new one.
+         */
+        post: operations["recordQuotation"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/quotations/{id}/select": {
+        parameters: {
+            query?: never;
+            header: {
+                "X-Organization-Id": components["parameters"]["OrganizationId"];
+            };
+            path: {
+                id: components["parameters"]["Id"];
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Choose the quotation to order
+         * @description Replaces an earlier choice. A price above the reserved amount reserves the difference or fails with `budget_exceeded`. Not possible while the requisition has a purchase order.
+         */
+        post: operations["selectQuotation"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/purchase-orders": {
+        parameters: {
+            query?: never;
+            header: {
+                "X-Organization-Id": components["parameters"]["OrganizationId"];
+            };
+            path?: never;
+            cookie?: never;
+        };
+        /** List visible purchase orders */
+        get: operations["listPurchaseOrders"];
+        put?: never;
+        /**
+         * Create a draft order from the selected quotation
+         * @description Copies the lines, which can never be edited. The delivery date defaults to the quoted one and the address to the site.
+         */
+        post: operations["createPurchaseOrder"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/purchase-orders/{id}": {
+        parameters: {
+            query?: never;
+            header: {
+                "X-Organization-Id": components["parameters"]["OrganizationId"];
+            };
+            path: {
+                id: components["parameters"]["Id"];
+            };
+            cookie?: never;
+        };
+        /** Get a purchase order with lines and approvals */
+        get: operations["getPurchaseOrder"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /** Edit the delivery details of a draft */
+        patch: operations["updatePurchaseOrder"];
+        trace?: never;
+    };
+    "/purchase-orders/{id}/submit-for-approval": {
+        parameters: {
+            query?: never;
+            header: {
+                "X-Organization-Id": components["parameters"]["OrganizationId"];
+            };
+            path: {
+                id: components["parameters"]["Id"];
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Start the approval of an order
+         * @description Needs a delivery date. The requester, the person who selected the quotation and the creator of the order cannot approve it. A rejected order returns to DRAFT.
+         */
+        post: operations["submitPurchaseOrder"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/purchase-orders/{id}/issue": {
+        parameters: {
+            query?: never;
+            header: {
+                "X-Organization-Id": components["parameters"]["OrganizationId"];
+            };
+            path: {
+                id: components["parameters"]["Id"];
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Issue an approved order
+         * @description Assigns the number, commits the budget and fixes the printed details.
+         */
+        post: operations["issuePurchaseOrder"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/purchase-orders/{id}/cancel": {
+        parameters: {
+            query?: never;
+            header: {
+                "X-Organization-Id": components["parameters"]["OrganizationId"];
+            };
+            path: {
+                id: components["parameters"]["Id"];
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Cancel an order
+         * @description Before issue, the requisition keeps its reservation and can be ordered again. After issue, the commitment is released and the requisition stays ordered.
+         */
+        post: operations["cancelPurchaseOrder"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/workflows": {
         parameters: {
             query?: never;
@@ -712,6 +998,868 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/purchase-orders/{id}/short-close": {
+        parameters: {
+            query?: never;
+            header: {
+                "X-Organization-Id": components["parameters"]["OrganizationId"];
+            };
+            path: {
+                id: components["parameters"]["Id"];
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * End the delivery of everything outstanding
+         * @description For an order that is partially received. Releases the budget committed to what will not come; accepted goods can still be invoiced. If nothing was accepted, cancel the order instead.
+         */
+        post: operations["shortClosePurchaseOrder"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/purchase-orders/{id}/close": {
+        parameters: {
+            query?: never;
+            header: {
+                "X-Organization-Id": components["parameters"]["OrganizationId"];
+            };
+            path: {
+                id: components["parameters"]["Id"];
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Close a finished order
+         * @description Everything must be received or short-closed, invoiced and paid, or the answer is 422 `open_obligations`.
+         */
+        post: operations["closePurchaseOrder"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/purchase-orders/{id}/receipts": {
+        parameters: {
+            query?: never;
+            header: {
+                "X-Organization-Id": components["parameters"]["OrganizationId"];
+            };
+            path: {
+                id: components["parameters"]["Id"];
+            };
+            cookie?: never;
+        };
+        /** List the receipts of an order */
+        get: operations["listReceipts"];
+        put?: never;
+        /**
+         * Save a draft receipt
+         * @description A draft changes nothing on the order until it is posted.
+         */
+        post: operations["createReceipt"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/receipts/{id}": {
+        parameters: {
+            query?: never;
+            header: {
+                "X-Organization-Id": components["parameters"]["OrganizationId"];
+            };
+            path: {
+                id: components["parameters"]["Id"];
+            };
+            cookie?: never;
+        };
+        /** Get a receipt */
+        get: operations["getReceipt"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /**
+         * Edit a draft receipt
+         * @description If `lines` is sent it replaces the whole list.
+         */
+        patch: operations["updateReceipt"];
+        trace?: never;
+    };
+    "/receipts/{id}/post": {
+        parameters: {
+            query?: never;
+            header: {
+                "X-Organization-Id": components["parameters"]["OrganizationId"];
+            };
+            path: {
+                id: components["parameters"]["Id"];
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Post a receipt
+         * @description Accepted quantities become available for invoices. More than is outstanding gives 422 `over_receipt`.
+         */
+        post: operations["postReceipt"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/receipts/{id}/reverse": {
+        parameters: {
+            query?: never;
+            header: {
+                "X-Organization-Id": components["parameters"]["OrganizationId"];
+            };
+            path: {
+                id: components["parameters"]["Id"];
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Undo a posted receipt
+         * @description Not possible once an authorized invoice uses its goods, or after the order is closed.
+         */
+        post: operations["reverseReceipt"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/invoices": {
+        parameters: {
+            query?: never;
+            header: {
+                "X-Organization-Id": components["parameters"]["OrganizationId"];
+            };
+            path?: never;
+            cookie?: never;
+        };
+        /** List invoices */
+        get: operations["listInvoices"];
+        put?: never;
+        /**
+         * Enter a supplier invoice
+         * @description For an issued order that is not closed. The supplier and currency come from the order. A number the supplier already used gives 409 `duplicate`.
+         */
+        post: operations["createInvoice"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/invoices/{id}": {
+        parameters: {
+            query?: never;
+            header: {
+                "X-Organization-Id": components["parameters"]["OrganizationId"];
+            };
+            path: {
+                id: components["parameters"]["Id"];
+            };
+            cookie?: never;
+        };
+        /** Get an invoice with its lines and latest match */
+        get: operations["getInvoice"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /**
+         * Correct an invoice
+         * @description Only by the person who entered it, before authorization. If `lines` is sent it replaces the whole list. The invoice must then be matched again.
+         */
+        patch: operations["updateInvoice"];
+        trace?: never;
+    };
+    "/invoices/{id}/match": {
+        parameters: {
+            query?: never;
+            header: {
+                "X-Organization-Id": components["parameters"]["OrganizationId"];
+            };
+            path: {
+                id: components["parameters"]["Id"];
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Compare an invoice with its order and receipts
+         * @description Needs invoice.enter or invoice.authorize. The state becomes MATCHED, or EXCEPTION with every mismatch in `match`.
+         */
+        post: operations["matchInvoice"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/invoices/{id}/void": {
+        parameters: {
+            query?: never;
+            header: {
+                "X-Organization-Id": components["parameters"]["OrganizationId"];
+            };
+            path: {
+                id: components["parameters"]["Id"];
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Discard an invoice before authorization
+         * @description The supplier number can then be used again.
+         */
+        post: operations["voidInvoice"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/invoices/{id}/authorize": {
+        parameters: {
+            query?: never;
+            header: {
+                "X-Organization-Id": components["parameters"]["OrganizationId"];
+            };
+            path: {
+                id: components["parameters"]["Id"];
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Authorize an invoice for payment
+         * @description The person who entered it cannot authorize it. The match runs again; if it fails the invoice becomes EXCEPTION and the answer is 422 `match_failed`. A few fils of rounding above the order need available budget.
+         */
+        post: operations["authorizeInvoice"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/invoices/{id}/reverse": {
+        parameters: {
+            query?: never;
+            header: {
+                "X-Organization-Id": components["parameters"]["OrganizationId"];
+            };
+            path: {
+                id: components["parameters"]["Id"];
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Undo an authorized invoice
+         * @description Only while nothing is paid. Its goods can be invoiced again and the supplier number becomes free.
+         */
+        post: operations["reverseInvoice"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/invoices/{id}/payments": {
+        parameters: {
+            query?: never;
+            header: {
+                "X-Organization-Id": components["parameters"]["OrganizationId"];
+            };
+            path: {
+                id: components["parameters"]["Id"];
+            };
+            cookie?: never;
+        };
+        /** List the payments of an invoice */
+        get: operations["listPayments"];
+        put?: never;
+        /**
+         * Record a payment made at the bank
+         * @description Moves no money. The person who authorized the invoice cannot record it. One bank transfer may pay several invoices, but a reference can be used only once on each invoice. More than is owed gives 422 `overpayment`.
+         */
+        post: operations["recordPayment"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/payments/{id}/reverse": {
+        parameters: {
+            query?: never;
+            header: {
+                "X-Organization-Id": components["parameters"]["OrganizationId"];
+            };
+            path: {
+                id: components["parameters"]["Id"];
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Undo a payment record
+         * @description Reopens the order if it was closed.
+         */
+        post: operations["reversePayment"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/notifications": {
+        parameters: {
+            query?: never;
+            header: {
+                "X-Organization-Id": components["parameters"]["OrganizationId"];
+            };
+            path?: never;
+            cookie?: never;
+        };
+        /** The caller's own notifications in this organization */
+        get: operations["listNotifications"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/notifications/{id}/read": {
+        parameters: {
+            query?: never;
+            header: {
+                "X-Organization-Id": components["parameters"]["OrganizationId"];
+            };
+            path: {
+                id: components["parameters"]["Id"];
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Mark one as read
+         * @description Repeating it changes nothing.
+         */
+        post: operations["readNotification"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/notifications/read-all": {
+        parameters: {
+            query?: never;
+            header: {
+                "X-Organization-Id": components["parameters"]["OrganizationId"];
+            };
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Mark all of the caller's notifications as read */
+        post: operations["readAllNotifications"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/requisitions/{id}/comments": {
+        parameters: {
+            query?: never;
+            header: {
+                "X-Organization-Id": components["parameters"]["OrganizationId"];
+            };
+            path: {
+                id: components["parameters"]["Id"];
+            };
+            cookie?: never;
+        };
+        /**
+         * Comments on the requisition
+         * @description For everyone who may read the requisition.
+         */
+        get: operations["listRequisitionComments"];
+        put?: never;
+        /**
+         * Comment on the requisition
+         * @description For everyone who may read the requisition. Comments cannot be edited or deleted.
+         */
+        post: operations["createRequisitionComment"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/requisitions/{id}/timeline": {
+        parameters: {
+            query?: never;
+            header: {
+                "X-Organization-Id": components["parameters"]["OrganizationId"];
+            };
+            path: {
+                id: components["parameters"]["Id"];
+            };
+            cookie?: never;
+        };
+        /**
+         * Who did what to the requisition, and when
+         * @description For everyone who may read the requisition. Contains no amounts.
+         */
+        get: operations["listRequisitionTimeline"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/purchase-orders/{id}/comments": {
+        parameters: {
+            query?: never;
+            header: {
+                "X-Organization-Id": components["parameters"]["OrganizationId"];
+            };
+            path: {
+                id: components["parameters"]["Id"];
+            };
+            cookie?: never;
+        };
+        /**
+         * Comments on the purchase order
+         * @description For everyone who may read the purchase order.
+         */
+        get: operations["listPurchaseOrderComments"];
+        put?: never;
+        /**
+         * Comment on the purchase order
+         * @description For everyone who may read the purchase order. Comments cannot be edited or deleted.
+         */
+        post: operations["createPurchaseOrderComment"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/purchase-orders/{id}/timeline": {
+        parameters: {
+            query?: never;
+            header: {
+                "X-Organization-Id": components["parameters"]["OrganizationId"];
+            };
+            path: {
+                id: components["parameters"]["Id"];
+            };
+            cookie?: never;
+        };
+        /**
+         * Who did what to the purchase order, and when
+         * @description For everyone who may read the purchase order. Contains no amounts.
+         */
+        get: operations["listPurchaseOrderTimeline"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/invoices/{id}/comments": {
+        parameters: {
+            query?: never;
+            header: {
+                "X-Organization-Id": components["parameters"]["OrganizationId"];
+            };
+            path: {
+                id: components["parameters"]["Id"];
+            };
+            cookie?: never;
+        };
+        /**
+         * Comments on the invoice
+         * @description For everyone who may read the invoice.
+         */
+        get: operations["listInvoiceComments"];
+        put?: never;
+        /**
+         * Comment on the invoice
+         * @description For everyone who may read the invoice. Comments cannot be edited or deleted.
+         */
+        post: operations["createInvoiceComment"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/invoices/{id}/timeline": {
+        parameters: {
+            query?: never;
+            header: {
+                "X-Organization-Id": components["parameters"]["OrganizationId"];
+            };
+            path: {
+                id: components["parameters"]["Id"];
+            };
+            cookie?: never;
+        };
+        /**
+         * Who did what to the invoice, and when
+         * @description For everyone who may read the invoice. Contains no amounts.
+         */
+        get: operations["listInvoiceTimeline"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/attachments/initiate": {
+        parameters: {
+            query?: never;
+            header: {
+                "X-Organization-Id": components["parameters"]["OrganizationId"];
+            };
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Announce a file and get a URL to upload it to
+         * @description Send the file with PUT to `upload.url` before it expires, without an Authorization header and with exactly
+         *     `size_bytes` bytes. Then call complete. PDF, JPEG and PNG up to 10 MB; at most 50 files per document.
+         *     Allowed for the requester of a requisition, and with po.manage, receipt.post or invoice.enter for an order,
+         *     a goods receipt or an invoice.
+         */
+        post: operations["initiateAttachment"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/attachments/{id}/complete": {
+        parameters: {
+            query?: never;
+            header: {
+                "X-Organization-Id": components["parameters"]["OrganizationId"];
+            };
+            path: {
+                id: components["parameters"]["Id"];
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Say that the file was uploaded
+         * @description Only the uploader can do this, within a day. The file is then checked in the background. Repeating it changes nothing.
+         */
+        post: operations["completeAttachment"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/attachments/{id}": {
+        parameters: {
+            query?: never;
+            header: {
+                "X-Organization-Id": components["parameters"]["OrganizationId"];
+            };
+            path: {
+                id: components["parameters"]["Id"];
+            };
+            cookie?: never;
+        };
+        /**
+         * One attachment, for example to see whether it was checked
+         * @description For everyone who may read the document. Before the upload is complete, only for the uploader.
+         */
+        get: operations["getAttachment"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/attachments/{id}/download": {
+        parameters: {
+            query?: never;
+            header: {
+                "X-Organization-Id": components["parameters"]["OrganizationId"];
+            };
+            path: {
+                id: components["parameters"]["Id"];
+            };
+            cookie?: never;
+        };
+        /**
+         * Get a URL to download the file
+         * @description For everyone who may read the document. The URL is valid for 60 seconds. 409 invalid_state unless the file is CLEAN.
+         */
+        get: operations["downloadAttachment"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/requisitions/{id}/attachments": {
+        parameters: {
+            query?: never;
+            header: {
+                "X-Organization-Id": components["parameters"]["OrganizationId"];
+            };
+            path: {
+                id: components["parameters"]["Id"];
+            };
+            cookie?: never;
+        };
+        /**
+         * Files of the requisition
+         * @description For everyone who may read the requisition. Includes files that are being checked or were rejected.
+         */
+        get: operations["listRequisitionAttachments"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/purchase-orders/{id}/attachments": {
+        parameters: {
+            query?: never;
+            header: {
+                "X-Organization-Id": components["parameters"]["OrganizationId"];
+            };
+            path: {
+                id: components["parameters"]["Id"];
+            };
+            cookie?: never;
+        };
+        /**
+         * Files of the purchase order
+         * @description For everyone who may read the purchase order. Includes files that are being checked or were rejected.
+         */
+        get: operations["listPurchaseOrderAttachments"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/receipts/{id}/attachments": {
+        parameters: {
+            query?: never;
+            header: {
+                "X-Organization-Id": components["parameters"]["OrganizationId"];
+            };
+            path: {
+                id: components["parameters"]["Id"];
+            };
+            cookie?: never;
+        };
+        /**
+         * Files of the goods receipt
+         * @description For everyone who may read the goods receipt. Includes files that are being checked or were rejected.
+         */
+        get: operations["listReceiptAttachments"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/invoices/{id}/attachments": {
+        parameters: {
+            query?: never;
+            header: {
+                "X-Organization-Id": components["parameters"]["OrganizationId"];
+            };
+            path: {
+                id: components["parameters"]["Id"];
+            };
+            cookie?: never;
+        };
+        /**
+         * Files of the invoice
+         * @description For everyone who may read the invoice. Includes files that are being checked or were rejected.
+         */
+        get: operations["listInvoiceAttachments"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/dashboard/summary": {
+        parameters: {
+            query?: never;
+            header: {
+                "X-Organization-Id": components["parameters"]["OrganizationId"];
+            };
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Key figures of what the caller may see
+         * @description Each section needs its own read permission and is left out without it.
+         */
+        get: operations["getDashboard"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/reports/spend": {
+        parameters: {
+            query?: never;
+            header: {
+                "X-Organization-Id": components["parameters"]["OrganizationId"];
+            };
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Budget and spending by project and cost category
+         * @description Needs budget.read. More than 10,000 rows return 422 report_too_large; choose a project.
+         */
+        get: operations["getSpendReport"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/reports/overdue": {
+        parameters: {
+            query?: never;
+            header: {
+                "X-Organization-Id": components["parameters"]["OrganizationId"];
+            };
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Late approvals, requests and deliveries
+         * @description Shows only documents the caller may read. A section is left out if the caller may read none of its document types.
+         *     An approval is late after two days, an approved request after its required date, a delivery after its delivery date.
+         *     Each section lists the 100 oldest and the total.
+         */
+        get: operations["getOverdueReport"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/reports/spend.csv": {
+        parameters: {
+            query?: never;
+            header: {
+                "X-Organization-Id": components["parameters"]["OrganizationId"];
+            };
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * The spend report as a file
+         * @description At most 10,000 rows, otherwise 422 report_too_large. Each download is audited.
+         */
+        get: operations["exportSpendReport"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/reports/overdue.csv": {
+        parameters: {
+            query?: never;
+            header: {
+                "X-Organization-Id": components["parameters"]["OrganizationId"];
+            };
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * The overdue report as a file
+         * @description At most 10,000 rows, otherwise 422 report_too_large. Each download is audited.
+         */
+        get: operations["exportOverdueReport"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -788,6 +1936,29 @@ export interface components {
         };
         OrganizationResponse: {
             data: components["schemas"]["Organization"];
+        };
+        OrganizationDetails: {
+            /** Format: uuid */
+            id: string;
+            name: string;
+            slug: string;
+            /** @description Printed on orders; if empty, the name is printed */
+            legal_name: string;
+            address: string;
+            /** @description Printed as entered; its validity is not checked */
+            tax_number: string;
+            version: number;
+        };
+        OrganizationPatch: {
+            version: number;
+            /** @description Printed on orders; if empty, the name is printed */
+            legal_name?: string;
+            address?: string;
+            /** @description Printed as entered; its validity is not checked */
+            tax_number?: string;
+        };
+        OrganizationDetailsResponse: {
+            data: components["schemas"]["OrganizationDetails"];
         };
         Permission: {
             /**
@@ -998,7 +2169,7 @@ export interface components {
             /** Format: uuid */
             id: string;
             /** @enum {string} */
-            movement_type: "ALLOCATE" | "RESERVE" | "RELEASE_RESERVATION" | "COMMIT" | "RELEASE_COMMITMENT" | "RECOGNIZE";
+            movement_type: "ALLOCATE" | "RESERVE" | "RELEASE_RESERVATION" | "COMMIT" | "RELEASE_COMMITMENT" | "RECOGNIZE" | "REVERSE_RECOGNITION";
             /** @enum {string} */
             source_type: "ADJUSTMENT" | "REQUISITION" | "QUOTE_SELECTION" | "PURCHASE_ORDER" | "SHORT_CLOSE" | "INVOICE";
             /** Format: uuid */
@@ -1111,6 +2282,255 @@ export interface components {
             data: components["schemas"]["RequisitionSummary"][];
             meta: components["schemas"]["PageMeta"];
         };
+        Supplier: {
+            /** Format: uuid */
+            id: string;
+            code: string;
+            name: string;
+            contact_name: string;
+            email: string;
+            phone: string;
+            address: string;
+            /** @description Printed as entered; its validity is not checked */
+            tax_number: string;
+            payment_terms: string;
+            is_active: boolean;
+            version: number;
+            /** Format: date-time */
+            created_at: string;
+        };
+        SupplierCreate: {
+            /** @example SUP-001 */
+            code: string;
+            name: string;
+            contact_name?: string;
+            email?: string;
+            phone?: string;
+            address?: string;
+            /** @description Printed as entered; its validity is not checked */
+            tax_number?: string;
+            payment_terms?: string;
+        };
+        SupplierPatch: {
+            version: number;
+            name?: string;
+            contact_name?: string;
+            email?: string;
+            phone?: string;
+            address?: string;
+            /** @description Printed as entered; its validity is not checked */
+            tax_number?: string;
+            payment_terms?: string;
+            is_active?: boolean;
+        };
+        SupplierRef: {
+            /** Format: uuid */
+            id: string;
+            name: string;
+        };
+        SupplierResponse: {
+            data: components["schemas"]["Supplier"];
+        };
+        SupplierListResponse: {
+            data: components["schemas"]["Supplier"][];
+            meta: components["schemas"]["PageMeta"];
+        };
+        /**
+         * @description CHARGE is an extra such as delivery: one lot, without a requisition line
+         * @enum {string}
+         */
+        PriceLineKind: "GOODS" | "CHARGE";
+        PriceLine: {
+            /** Format: uuid */
+            id: string;
+            position: number;
+            kind: components["schemas"]["PriceLineKind"];
+            /** Format: uuid */
+            requisition_line_id?: string;
+            description: string;
+            unit: string;
+            quantity: components["schemas"]["Quantity"];
+            unit_price_minor: components["schemas"]["Money"];
+            tax_rate_bps: number;
+            net_minor: components["schemas"]["Money"];
+            tax_minor: components["schemas"]["Money"];
+            gross_minor: components["schemas"]["Money"];
+        };
+        /** @enum {string} */
+        QuotationState: "DRAFT" | "RECORDED" | "SELECTED" | "NOT_SELECTED";
+        QuotationLineInput: {
+            /** Format: uuid */
+            requisition_line_id: string;
+            /** @description What the supplier offers; defaults to the requested description */
+            description?: string;
+            /** Format: int64 */
+            unit_price_minor: number;
+            tax_rate_bps: number;
+        };
+        QuotationChargeInput: {
+            /** @example Delivery */
+            description: string;
+            /** Format: int64 */
+            unit_price_minor: number;
+            tax_rate_bps: number;
+        };
+        QuotationInput: {
+            /** Format: uuid */
+            supplier_id: string;
+            /** @description The supplier's own number */
+            reference?: string;
+            /**
+             * Format: date
+             * @description Last day the offer can be selected
+             */
+            valid_until?: string;
+            /** Format: date */
+            delivery_date?: string;
+            terms?: string;
+            lines: components["schemas"]["QuotationLineInput"][];
+            charges?: components["schemas"]["QuotationChargeInput"][];
+        };
+        QuotationPatch: {
+            version: number;
+            /** Format: uuid */
+            supplier_id?: string;
+            reference?: string;
+            /**
+             * Format: date
+             * @description Send null to remove it
+             */
+            valid_until?: string | null;
+            /**
+             * Format: date
+             * @description Send null to remove it
+             */
+            delivery_date?: string | null;
+            terms?: string;
+            lines?: components["schemas"]["QuotationLineInput"][];
+            charges?: components["schemas"]["QuotationChargeInput"][];
+        };
+        QuotationSelection: {
+            reason: string;
+            selected_by: components["schemas"]["UserRef"];
+            /** Format: date-time */
+            selected_at: string;
+        };
+        Quotation: {
+            /** Format: uuid */
+            id: string;
+            /** Format: uuid */
+            requisition_id: string;
+            supplier: components["schemas"]["SupplierRef"];
+            reference: string;
+            state: components["schemas"]["QuotationState"];
+            /** Format: date */
+            valid_until?: string;
+            /** Format: date */
+            delivery_date?: string;
+            terms: string;
+            currency: components["schemas"]["Currency"];
+            net_minor: components["schemas"]["Money"];
+            tax_minor: components["schemas"]["Money"];
+            gross_minor: components["schemas"]["Money"];
+            created_by: components["schemas"]["UserRef"];
+            version: number;
+            /** Format: date-time */
+            created_at: string;
+            /** Format: date-time */
+            recorded_at?: string;
+            selection?: components["schemas"]["QuotationSelection"];
+            lines: components["schemas"]["PriceLine"][];
+        };
+        QuotationResponse: {
+            data: components["schemas"]["Quotation"];
+        };
+        QuotationListResponse: {
+            data: components["schemas"]["Quotation"][];
+            meta: components["schemas"]["PageMeta"];
+        };
+        /** @enum {string} */
+        PurchaseOrderState: "DRAFT" | "PENDING_APPROVAL" | "APPROVED" | "ISSUED" | "PARTIALLY_RECEIVED" | "RECEIVED" | "CLOSED" | "CANCELLED";
+        PurchaseOrderCreate: {
+            /** Format: uuid */
+            quotation_id: string;
+            /** Format: date */
+            delivery_date?: string;
+            delivery_address?: string;
+            notes?: string;
+        };
+        PurchaseOrderPatch: {
+            version: number;
+            /** Format: date */
+            delivery_date?: string;
+            delivery_address?: string;
+            notes?: string;
+        };
+        PurchaseOrderSummary: {
+            /** Format: uuid */
+            id: string;
+            /**
+             * @description Present once issued
+             * @example PO-2027-000042
+             */
+            number?: string;
+            state: components["schemas"]["PurchaseOrderState"];
+            /** Format: uuid */
+            requisition_id: string;
+            requisition_number: string;
+            /** Format: uuid */
+            project_id: string;
+            supplier: components["schemas"]["SupplierRef"];
+            /** Format: date */
+            delivery_date?: string;
+            currency: components["schemas"]["Currency"];
+            gross_minor: components["schemas"]["Money"];
+            version: number;
+            /** Format: date-time */
+            created_at: string;
+            /** Format: date-time */
+            issued_at?: string;
+        };
+        PrintedBuyer: {
+            name: string;
+            address: string;
+            tax_number: string;
+        };
+        PrintedSupplier: {
+            code: string;
+            name: string;
+            contact_name: string;
+            email: string;
+            phone: string;
+            address: string;
+            tax_number: string;
+            payment_terms: string;
+        };
+        /** @description Buyer and supplier as they were when the order was issued. Print the order from these. */
+        PrintedDetails: {
+            buyer: components["schemas"]["PrintedBuyer"];
+            supplier: components["schemas"]["PrintedSupplier"];
+        };
+        PurchaseOrder: components["schemas"]["PurchaseOrderSummary"] & {
+            /** Format: uuid */
+            quotation_id: string;
+            delivery_address: string;
+            notes: string;
+            net_minor: components["schemas"]["Money"];
+            tax_minor: components["schemas"]["Money"];
+            created_by: components["schemas"]["UserRef"];
+            issued_by?: components["schemas"]["UserRef"];
+            issued_details?: components["schemas"]["PrintedDetails"];
+            lines: components["schemas"]["PurchaseOrderLine"][];
+            /** @description Oldest first, including rejected attempts */
+            approvals: components["schemas"]["ApprovalTask"][];
+        };
+        PurchaseOrderResponse: {
+            data: components["schemas"]["PurchaseOrder"];
+        };
+        PurchaseOrderListResponse: {
+            data: components["schemas"]["PurchaseOrderSummary"][];
+            meta: components["schemas"]["PageMeta"];
+        };
         WorkflowStep: {
             name: string;
             role: components["schemas"]["RoleKey"];
@@ -1141,7 +2561,10 @@ export interface components {
             subject_type: components["schemas"]["SubjectType"];
             /** Format: uuid */
             subject_id: string;
+            /** @description Absent for an order that is not issued yet */
             subject_number?: string;
+            /** @description The requisition being approved, or the one behind the order */
+            requisition_number?: string;
             gross_minor?: components["schemas"]["Money"];
             step_name: string;
             state: components["schemas"]["ApprovalTaskState"];
@@ -1182,6 +2605,532 @@ export interface components {
         AuditLogListResponse: {
             data: components["schemas"]["AuditLog"][];
             meta: components["schemas"]["PageMeta"];
+        };
+        PurchaseOrderLine: components["schemas"]["PriceLine"] & {
+            accepted_quantity: components["schemas"]["Quantity"];
+            short_closed_quantity: components["schemas"]["Quantity"];
+            invoiced_quantity: components["schemas"]["Quantity"];
+        };
+        /** @enum {string} */
+        ReceiptState: "DRAFT" | "POSTED" | "REVERSED";
+        ReceiptLineInput: {
+            /** Format: uuid */
+            purchase_order_line_id: string;
+            accepted_quantity: components["schemas"]["Quantity"];
+            rejected_quantity?: components["schemas"]["Quantity"];
+            /** @description Required when something is rejected */
+            rejection_reason?: string;
+        };
+        ReceiptInput: {
+            /**
+             * Format: date
+             * @description Not in the future
+             */
+            received_on: string;
+            /** @description Number of the delivery note */
+            delivery_note?: string;
+            remarks?: string;
+            lines: components["schemas"]["ReceiptLineInput"][];
+        };
+        ReceiptPatch: {
+            version: number;
+            /** Format: date */
+            received_on?: string;
+            delivery_note?: string;
+            remarks?: string;
+            lines?: components["schemas"]["ReceiptLineInput"][];
+        };
+        ReceiptLine: {
+            /** Format: uuid */
+            id: string;
+            /** Format: uuid */
+            purchase_order_line_id: string;
+            position: number;
+            description: string;
+            unit: string;
+            accepted_quantity: components["schemas"]["Quantity"];
+            rejected_quantity: components["schemas"]["Quantity"];
+            rejection_reason: string;
+        };
+        Reversal: {
+            reason: string;
+            reversed_by: components["schemas"]["UserRef"];
+            /** Format: date-time */
+            reversed_at: string;
+        };
+        Receipt: {
+            /** Format: uuid */
+            id: string;
+            /**
+             * @description Present once posted
+             * @example GR-2027-000042
+             */
+            number?: string;
+            /** Format: uuid */
+            purchase_order_id: string;
+            state: components["schemas"]["ReceiptState"];
+            /** Format: date */
+            received_on: string;
+            delivery_note: string;
+            remarks: string;
+            received_by: components["schemas"]["UserRef"];
+            version: number;
+            /** Format: date-time */
+            created_at: string;
+            /** Format: date-time */
+            posted_at?: string;
+            reversal?: components["schemas"]["Reversal"];
+            lines: components["schemas"]["ReceiptLine"][];
+        };
+        ReceiptResponse: {
+            data: components["schemas"]["Receipt"];
+        };
+        ReceiptListResponse: {
+            data: components["schemas"]["Receipt"][];
+            meta: components["schemas"]["PageMeta"];
+        };
+        /**
+         * @description MATCH_PENDING means that the earlier match is out of date: the invoice, a receipt or another invoice of the order changed
+         * @enum {string}
+         */
+        InvoiceState: "DRAFT" | "MATCH_PENDING" | "MATCHED" | "EXCEPTION" | "AUTHORIZED" | "PARTIALLY_PAID" | "PAID" | "VOIDED" | "REVERSED";
+        InvoiceLineInput: {
+            /** Format: uuid */
+            purchase_order_line_id: string;
+            quantity: components["schemas"]["Quantity"];
+            unit: string;
+            /** Format: int64 */
+            unit_price_minor: number;
+            tax_rate_bps: number;
+        };
+        InvoiceInput: {
+            /** Format: uuid */
+            purchase_order_id: string;
+            /** @description Invoice number of the supplier */
+            supplier_number: string;
+            /** Format: date */
+            invoice_date: string;
+            /** Format: date */
+            due_date?: string;
+            /**
+             * Format: int64
+             * @description Net as printed on the invoice
+             */
+            stated_net_minor: number;
+            /**
+             * Format: int64
+             * @description Tax as printed on the invoice
+             */
+            stated_tax_minor: number;
+            /**
+             * Format: int64
+             * @description Total as printed on the invoice
+             */
+            stated_gross_minor: number;
+            lines: components["schemas"]["InvoiceLineInput"][];
+        };
+        InvoicePatch: {
+            version: number;
+            /** @description Invoice number of the supplier */
+            supplier_number?: string;
+            /** Format: date */
+            invoice_date?: string;
+            /**
+             * Format: date
+             * @description Send null to remove it
+             */
+            due_date?: string | null;
+            /**
+             * Format: int64
+             * @description Net as printed on the invoice
+             */
+            stated_net_minor?: number;
+            /**
+             * Format: int64
+             * @description Tax as printed on the invoice
+             */
+            stated_tax_minor?: number;
+            /**
+             * Format: int64
+             * @description Total as printed on the invoice
+             */
+            stated_gross_minor?: number;
+            lines?: components["schemas"]["InvoiceLineInput"][];
+        };
+        InvoiceLine: {
+            /** Format: uuid */
+            id: string;
+            /** Format: uuid */
+            purchase_order_line_id: string;
+            position: number;
+            /** @description From the order */
+            description: string;
+            quantity: components["schemas"]["Quantity"];
+            unit: string;
+            unit_price_minor: components["schemas"]["Money"];
+            tax_rate_bps: number;
+            net_minor: components["schemas"]["Money"];
+            tax_minor: components["schemas"]["Money"];
+            gross_minor: components["schemas"]["Money"];
+            ordered_quantity: components["schemas"]["Quantity"];
+            accepted_quantity: components["schemas"]["Quantity"];
+            /**
+             * @description Quantity of the order line on authorized invoices, including this one once it is authorized
+             * @example 100.000
+             */
+            invoiced_quantity: string;
+        };
+        /** @enum {string} */
+        MismatchCode: "quantity_exceeds_receipt" | "unit_mismatch" | "price_mismatch" | "tax_mismatch" | "total_mismatch";
+        InvoiceMismatch: {
+            code: components["schemas"]["MismatchCode"];
+            /**
+             * @description The input it concerns
+             * @example lines.0.quantity
+             */
+            field: string;
+            /** Format: uuid */
+            purchase_order_line_id?: string;
+            /** @description From the order and receipts: a quantity, unit, fils or basis points */
+            expected: string;
+            actual: string;
+            excess_quantity?: components["schemas"]["Quantity"];
+            excess_net_minor?: components["schemas"]["Money"];
+        };
+        InvoiceMatch: {
+            /** @enum {string} */
+            result: "MATCHED" | "EXCEPTION";
+            mismatches: components["schemas"]["InvoiceMismatch"][];
+            run_by: components["schemas"]["UserRef"];
+            /** Format: date-time */
+            run_at: string;
+        };
+        InvoiceSummary: {
+            /** Format: uuid */
+            id: string;
+            /** Format: uuid */
+            purchase_order_id: string;
+            purchase_order_number: string;
+            /** Format: uuid */
+            project_id: string;
+            supplier: components["schemas"]["SupplierRef"];
+            supplier_number: string;
+            /** Format: date */
+            invoice_date: string;
+            /** Format: date */
+            due_date?: string;
+            state: components["schemas"]["InvoiceState"];
+            currency: components["schemas"]["Currency"];
+            gross_minor: components["schemas"]["Money"];
+            paid_minor: components["schemas"]["Money"];
+            /** @description Another invoice of this supplier has nearly the same number, or the same date and total. A warning only */
+            possible_duplicate: boolean;
+            entered_by: components["schemas"]["UserRef"];
+            version: number;
+            /** Format: date-time */
+            created_at: string;
+        };
+        Invoice: components["schemas"]["InvoiceSummary"] & {
+            net_minor: components["schemas"]["Money"];
+            tax_minor: components["schemas"]["Money"];
+            stated_net_minor: components["schemas"]["Money"];
+            stated_tax_minor: components["schemas"]["Money"];
+            stated_gross_minor: components["schemas"]["Money"];
+            authorized_by?: components["schemas"]["UserRef"];
+            /** Format: date-time */
+            authorized_at?: string;
+            match?: components["schemas"]["InvoiceMatch"];
+            /** @description Who voided or reversed it and why */
+            reversal?: components["schemas"]["Reversal"];
+            lines: components["schemas"]["InvoiceLine"][];
+        };
+        InvoiceResponse: {
+            data: components["schemas"]["Invoice"];
+        };
+        InvoiceListResponse: {
+            data: components["schemas"]["InvoiceSummary"][];
+            meta: components["schemas"]["PageMeta"];
+        };
+        /** @enum {string} */
+        PaymentState: "RECORDED" | "REVERSED";
+        PaymentInput: {
+            /** Format: int64 */
+            amount_minor: number;
+            /**
+             * Format: date
+             * @description Not in the future
+             */
+            paid_on: string;
+            /** @description Bank reference */
+            reference: string;
+        };
+        Payment: {
+            /** Format: uuid */
+            id: string;
+            /** Format: uuid */
+            invoice_id: string;
+            state: components["schemas"]["PaymentState"];
+            amount_minor: components["schemas"]["Money"];
+            currency: components["schemas"]["Currency"];
+            /** Format: date */
+            paid_on: string;
+            reference: string;
+            recorded_by: components["schemas"]["UserRef"];
+            /** Format: date-time */
+            created_at: string;
+            reversal?: components["schemas"]["Reversal"];
+        };
+        PaymentResponse: {
+            data: components["schemas"]["Payment"];
+        };
+        PaymentListResponse: {
+            data: components["schemas"]["Payment"][];
+            meta: components["schemas"]["PageMeta"];
+        };
+        /** @enum {string} */
+        NotificationKind: "APPROVAL_NEEDED" | "APPROVED" | "REJECTED" | "READY_TO_ORDER" | "BUDGET_CHANGE_PROPOSED" | "BUDGET_CHANGE_APPROVED" | "BUDGET_CHANGE_REJECTED" | "ORDER_PLACED" | "ORDER_ISSUED" | "GOODS_RECEIVED" | "INVOICE_EXCEPTION" | "INVOICE_AUTHORIZED" | "APPROVAL_OVERDUE" | "REQUEST_OVERDUE" | "DELIVERY_OVERDUE";
+        /** @enum {string} */
+        NotificationSubject: "REQUISITION" | "PURCHASE_ORDER" | "INVOICE" | "BUDGET";
+        Notification: {
+            /** Format: uuid */
+            id: string;
+            kind: components["schemas"]["NotificationKind"];
+            /**
+             * @description Never contains amounts
+             * @example Requisition PR-2027-000012 needs your approval
+             */
+            title: string;
+            subject_type: components["schemas"]["NotificationSubject"];
+            /**
+             * Format: uuid
+             * @description The document to open
+             */
+            subject_id: string;
+            /** Format: date-time */
+            read_at?: string;
+            /** Format: date-time */
+            created_at: string;
+        };
+        NotificationMeta: {
+            next_cursor?: string | null;
+            unread_count: number;
+        };
+        NotificationResponse: {
+            data: components["schemas"]["Notification"];
+        };
+        NotificationListResponse: {
+            data: components["schemas"]["Notification"][];
+            meta: components["schemas"]["NotificationMeta"];
+        };
+        ReadAllResult: {
+            /** @description How many were unread */
+            read_count: number;
+        };
+        ReadAllResponse: {
+            data: components["schemas"]["ReadAllResult"];
+        };
+        CommentInput: {
+            body: string;
+        };
+        Comment: {
+            /** Format: uuid */
+            id: string;
+            /** @description Plain text written by a member */
+            body: string;
+            author: components["schemas"]["UserRef"];
+            /** Format: date-time */
+            created_at: string;
+        };
+        CommentResponse: {
+            data: components["schemas"]["Comment"];
+        };
+        CommentListResponse: {
+            data: components["schemas"]["Comment"][];
+            meta: components["schemas"]["PageMeta"];
+        };
+        TimelineEntry: {
+            /** Format: uuid */
+            id: string;
+            /** @example requisition.submit */
+            action: string;
+            /**
+             * @description The document itself, or an approval task, receipt, payment or attachment of it
+             * @example requisition
+             */
+            entity_type: string;
+            /** Format: uuid */
+            entity_id: string;
+            actor?: components["schemas"]["UserRef"];
+            /** @description Name of the approval step */
+            step?: string;
+            /** @enum {string} */
+            decision?: "APPROVED" | "REJECTED";
+            reason?: string;
+            /** @description Of an attachment */
+            file_name?: string;
+            /** Format: date-time */
+            created_at: string;
+        };
+        TimelineResponse: {
+            data: components["schemas"]["TimelineEntry"][];
+            meta: components["schemas"]["PageMeta"];
+        };
+        /** @enum {string} */
+        AttachmentSubject: "REQUISITION" | "PURCHASE_ORDER" | "GOODS_RECEIPT" | "INVOICE";
+        /**
+         * @description Only CLEAN files can be downloaded. QUARANTINED files are waiting for the virus scan.
+         * @enum {string}
+         */
+        AttachmentState: "PENDING_UPLOAD" | "QUARANTINED" | "CLEAN" | "REJECTED";
+        /**
+         * @description MISSING - no file had arrived when complete was called. WRONG_TYPE - the content is not what the file name says.
+         *     UNSCANNABLE - it could not be checked, for example because it needs a password.
+         * @enum {string}
+         */
+        AttachmentRejection: "MISSING" | "WRONG_TYPE" | "TOO_LARGE" | "MALWARE" | "UNSCANNABLE";
+        AttachmentInput: {
+            subject_type: components["schemas"]["AttachmentSubject"];
+            /** Format: uuid */
+            subject_id: string;
+            /**
+             * @description Must end in .pdf, .jpg, .jpeg or .png
+             * @example delivery-note.pdf
+             */
+            file_name: string;
+            /** Format: int64 */
+            size_bytes: number;
+        };
+        Attachment: {
+            /** Format: uuid */
+            id: string;
+            subject_type: components["schemas"]["AttachmentSubject"];
+            /** Format: uuid */
+            subject_id: string;
+            file_name: string;
+            /** Format: int64 */
+            size_bytes: number;
+            state: components["schemas"]["AttachmentState"];
+            rejection_reason?: components["schemas"]["AttachmentRejection"];
+            /** @description Taken from the content. Only for CLEAN files */
+            content_type?: string;
+            /** @description Fingerprint of the content. Only for CLEAN files */
+            sha256?: string;
+            uploaded_by: components["schemas"]["UserRef"];
+            /** Format: date-time */
+            created_at: string;
+        };
+        SignedUrl: {
+            /** @description Whoever has it can use it until it expires. Do not store or log it */
+            url: string;
+            /** Format: date-time */
+            expires_at: string;
+        };
+        InitiatedAttachment: {
+            attachment: components["schemas"]["Attachment"];
+            upload: components["schemas"]["SignedUrl"];
+        };
+        InitiatedAttachmentResponse: {
+            data: components["schemas"]["InitiatedAttachment"];
+        };
+        AttachmentResponse: {
+            data: components["schemas"]["Attachment"];
+        };
+        AttachmentListResponse: {
+            data: components["schemas"]["Attachment"][];
+            meta: components["schemas"]["PageMeta"];
+        };
+        SignedUrlResponse: {
+            data: components["schemas"]["SignedUrl"];
+        };
+        BudgetFigures: {
+            allocated_minor: components["schemas"]["Money"];
+            reserved_minor: components["schemas"]["Money"];
+            committed_minor: components["schemas"]["Money"];
+            spent_minor: components["schemas"]["Money"];
+            available_minor: components["schemas"]["Money"];
+        };
+        RequestFigures: {
+            in_review_count: number;
+            /** @description Approved */
+            late_count: number;
+            approval_time: components["schemas"]["ApprovalTime"];
+        };
+        /** @description From submission to the final approval, for requisitions approved in the last 90 days. The times are missing if there were none. */
+        ApprovalTime: {
+            approved_count: number;
+            average_minutes?: number;
+            median_minutes?: number;
+            /** @description Nine of ten were at least this fast */
+            p90_minutes?: number;
+        };
+        OrderFigures: {
+            /** @description Issued, not closed or cancelled */
+            open_count: number;
+            /** @description Ordered but not invoiced yet */
+            open_commitment_minor: components["schemas"]["Money"];
+            late_delivery_count: number;
+        };
+        InvoiceFigures: {
+            /** @description Invoices that do not match their order */
+            exception_count: number;
+        };
+        Dashboard: {
+            budget?: components["schemas"]["BudgetFigures"];
+            requisitions?: components["schemas"]["RequestFigures"];
+            purchase_orders?: components["schemas"]["OrderFigures"];
+            invoices?: components["schemas"]["InvoiceFigures"];
+        };
+        DashboardResponse: {
+            data: components["schemas"]["Dashboard"];
+        };
+        SpendRow: {
+            /** Format: uuid */
+            budget_id: string;
+            /** Format: uuid */
+            project_id: string;
+            project_code: string;
+            project_name: string;
+            /** Format: uuid */
+            cost_category_id: string;
+            cost_category_name: string;
+            allocated_minor: components["schemas"]["Money"];
+            reserved_minor: components["schemas"]["Money"];
+            committed_minor: components["schemas"]["Money"];
+            spent_minor: components["schemas"]["Money"];
+            available_minor: components["schemas"]["Money"];
+        };
+        SpendReport: {
+            rows: components["schemas"]["SpendRow"][];
+            total: components["schemas"]["BudgetFigures"];
+        };
+        SpendReportResponse: {
+            data: components["schemas"]["SpendReport"];
+        };
+        OverdueItem: {
+            subject_type: components["schemas"]["SubjectType"];
+            /** Format: uuid */
+            subject_id: string;
+            requisition_number: string;
+            /** @description Missing until the order is issued */
+            order_number?: string;
+            /** Format: uuid */
+            project_id: string;
+            project_code: string;
+            /** Format: date */
+            due_date: string;
+            days_late: number;
+        };
+        OverdueSection: {
+            total: number;
+            items: components["schemas"]["OverdueItem"][];
+        };
+        OverdueReport: {
+            approvals?: components["schemas"]["OverdueSection"];
+            requests?: components["schemas"]["OverdueSection"];
+            deliveries?: components["schemas"]["OverdueSection"];
+        };
+        OverdueReportResponse: {
+            data: components["schemas"]["OverdueReport"];
         };
     };
     responses: {
@@ -1249,6 +3198,56 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["OrganizationResponse"];
+                };
+            };
+            default: components["responses"]["Problem"];
+        };
+    };
+    getOrganization: {
+        parameters: {
+            query?: never;
+            header: {
+                "X-Organization-Id": components["parameters"]["OrganizationId"];
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OrganizationDetailsResponse"];
+                };
+            };
+            default: components["responses"]["Problem"];
+        };
+    };
+    updateOrganization: {
+        parameters: {
+            query?: never;
+            header: {
+                "X-Organization-Id": components["parameters"]["OrganizationId"];
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["OrganizationPatch"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OrganizationDetailsResponse"];
                 };
             };
             default: components["responses"]["Problem"];
@@ -1980,6 +3979,8 @@ export interface operations {
             query?: {
                 state?: components["schemas"]["RequisitionState"];
                 project_id?: string;
+                /** @description Part of the number or justification */
+                q?: string;
                 cursor?: components["parameters"]["Cursor"];
                 limit?: components["parameters"]["Limit"];
             };
@@ -2159,6 +4160,486 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["RequisitionResponse"];
+                };
+            };
+            default: components["responses"]["Problem"];
+        };
+    };
+    listSuppliers: {
+        parameters: {
+            query?: {
+                is_active?: boolean;
+                /** @description Part of the name or code */
+                q?: string;
+                cursor?: components["parameters"]["Cursor"];
+                limit?: components["parameters"]["Limit"];
+            };
+            header: {
+                "X-Organization-Id": components["parameters"]["OrganizationId"];
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SupplierListResponse"];
+                };
+            };
+            default: components["responses"]["Problem"];
+        };
+    };
+    createSupplier: {
+        parameters: {
+            query?: never;
+            header: {
+                "X-Organization-Id": components["parameters"]["OrganizationId"];
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SupplierCreate"];
+            };
+        };
+        responses: {
+            /** @description Created */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SupplierResponse"];
+                };
+            };
+            default: components["responses"]["Problem"];
+        };
+    };
+    getSupplier: {
+        parameters: {
+            query?: never;
+            header: {
+                "X-Organization-Id": components["parameters"]["OrganizationId"];
+            };
+            path: {
+                id: components["parameters"]["Id"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SupplierResponse"];
+                };
+            };
+            default: components["responses"]["Problem"];
+        };
+    };
+    updateSupplier: {
+        parameters: {
+            query?: never;
+            header: {
+                "X-Organization-Id": components["parameters"]["OrganizationId"];
+            };
+            path: {
+                id: components["parameters"]["Id"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SupplierPatch"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SupplierResponse"];
+                };
+            };
+            default: components["responses"]["Problem"];
+        };
+    };
+    listQuotations: {
+        parameters: {
+            query?: {
+                cursor?: components["parameters"]["Cursor"];
+                limit?: components["parameters"]["Limit"];
+            };
+            header: {
+                "X-Organization-Id": components["parameters"]["OrganizationId"];
+            };
+            path: {
+                id: components["parameters"]["Id"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["QuotationListResponse"];
+                };
+            };
+            default: components["responses"]["Problem"];
+        };
+    };
+    createQuotation: {
+        parameters: {
+            query?: never;
+            header: {
+                "X-Organization-Id": components["parameters"]["OrganizationId"];
+            };
+            path: {
+                id: components["parameters"]["Id"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["QuotationInput"];
+            };
+        };
+        responses: {
+            /** @description Created */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["QuotationResponse"];
+                };
+            };
+            default: components["responses"]["Problem"];
+        };
+    };
+    getQuotation: {
+        parameters: {
+            query?: never;
+            header: {
+                "X-Organization-Id": components["parameters"]["OrganizationId"];
+            };
+            path: {
+                id: components["parameters"]["Id"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["QuotationResponse"];
+                };
+            };
+            default: components["responses"]["Problem"];
+        };
+    };
+    updateQuotation: {
+        parameters: {
+            query?: never;
+            header: {
+                "X-Organization-Id": components["parameters"]["OrganizationId"];
+            };
+            path: {
+                id: components["parameters"]["Id"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["QuotationPatch"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["QuotationResponse"];
+                };
+            };
+            default: components["responses"]["Problem"];
+        };
+    };
+    recordQuotation: {
+        parameters: {
+            query?: never;
+            header: {
+                "X-Organization-Id": components["parameters"]["OrganizationId"];
+            };
+            path: {
+                id: components["parameters"]["Id"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["VersionRequired"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["QuotationResponse"];
+                };
+            };
+            default: components["responses"]["Problem"];
+        };
+    };
+    selectQuotation: {
+        parameters: {
+            query?: never;
+            header: {
+                "X-Organization-Id": components["parameters"]["OrganizationId"];
+                "Idempotency-Key": components["parameters"]["IdempotencyKey"];
+            };
+            path: {
+                id: components["parameters"]["Id"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ReasonRequired"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["QuotationResponse"];
+                };
+            };
+            default: components["responses"]["Problem"];
+        };
+    };
+    listPurchaseOrders: {
+        parameters: {
+            query?: {
+                state?: components["schemas"]["PurchaseOrderState"];
+                project_id?: string;
+                supplier_id?: string;
+                requisition_id?: string;
+                /** @description Part of the order or requisition number or the supplier name */
+                q?: string;
+                cursor?: components["parameters"]["Cursor"];
+                limit?: components["parameters"]["Limit"];
+            };
+            header: {
+                "X-Organization-Id": components["parameters"]["OrganizationId"];
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PurchaseOrderListResponse"];
+                };
+            };
+            default: components["responses"]["Problem"];
+        };
+    };
+    createPurchaseOrder: {
+        parameters: {
+            query?: never;
+            header: {
+                "X-Organization-Id": components["parameters"]["OrganizationId"];
+                "Idempotency-Key": components["parameters"]["IdempotencyKey"];
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PurchaseOrderCreate"];
+            };
+        };
+        responses: {
+            /** @description Created */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PurchaseOrderResponse"];
+                };
+            };
+            default: components["responses"]["Problem"];
+        };
+    };
+    getPurchaseOrder: {
+        parameters: {
+            query?: never;
+            header: {
+                "X-Organization-Id": components["parameters"]["OrganizationId"];
+            };
+            path: {
+                id: components["parameters"]["Id"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PurchaseOrderResponse"];
+                };
+            };
+            default: components["responses"]["Problem"];
+        };
+    };
+    updatePurchaseOrder: {
+        parameters: {
+            query?: never;
+            header: {
+                "X-Organization-Id": components["parameters"]["OrganizationId"];
+            };
+            path: {
+                id: components["parameters"]["Id"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PurchaseOrderPatch"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PurchaseOrderResponse"];
+                };
+            };
+            default: components["responses"]["Problem"];
+        };
+    };
+    submitPurchaseOrder: {
+        parameters: {
+            query?: never;
+            header: {
+                "X-Organization-Id": components["parameters"]["OrganizationId"];
+                "Idempotency-Key": components["parameters"]["IdempotencyKey"];
+            };
+            path: {
+                id: components["parameters"]["Id"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["VersionRequired"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PurchaseOrderResponse"];
+                };
+            };
+            default: components["responses"]["Problem"];
+        };
+    };
+    issuePurchaseOrder: {
+        parameters: {
+            query?: never;
+            header: {
+                "X-Organization-Id": components["parameters"]["OrganizationId"];
+                "Idempotency-Key": components["parameters"]["IdempotencyKey"];
+            };
+            path: {
+                id: components["parameters"]["Id"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PurchaseOrderResponse"];
+                };
+            };
+            default: components["responses"]["Problem"];
+        };
+    };
+    cancelPurchaseOrder: {
+        parameters: {
+            query?: never;
+            header: {
+                "X-Organization-Id": components["parameters"]["OrganizationId"];
+                "Idempotency-Key": components["parameters"]["IdempotencyKey"];
+            };
+            path: {
+                id: components["parameters"]["Id"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ReasonRequired"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PurchaseOrderResponse"];
                 };
             };
             default: components["responses"]["Problem"];
@@ -2350,6 +4831,1219 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["AuditLogListResponse"];
+                };
+            };
+            default: components["responses"]["Problem"];
+        };
+    };
+    shortClosePurchaseOrder: {
+        parameters: {
+            query?: never;
+            header: {
+                "X-Organization-Id": components["parameters"]["OrganizationId"];
+                "Idempotency-Key": components["parameters"]["IdempotencyKey"];
+            };
+            path: {
+                id: components["parameters"]["Id"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ReasonRequired"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PurchaseOrderResponse"];
+                };
+            };
+            default: components["responses"]["Problem"];
+        };
+    };
+    closePurchaseOrder: {
+        parameters: {
+            query?: never;
+            header: {
+                "X-Organization-Id": components["parameters"]["OrganizationId"];
+                "Idempotency-Key": components["parameters"]["IdempotencyKey"];
+            };
+            path: {
+                id: components["parameters"]["Id"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PurchaseOrderResponse"];
+                };
+            };
+            default: components["responses"]["Problem"];
+        };
+    };
+    listReceipts: {
+        parameters: {
+            query?: {
+                cursor?: components["parameters"]["Cursor"];
+                limit?: components["parameters"]["Limit"];
+            };
+            header: {
+                "X-Organization-Id": components["parameters"]["OrganizationId"];
+            };
+            path: {
+                id: components["parameters"]["Id"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ReceiptListResponse"];
+                };
+            };
+            default: components["responses"]["Problem"];
+        };
+    };
+    createReceipt: {
+        parameters: {
+            query?: never;
+            header: {
+                "X-Organization-Id": components["parameters"]["OrganizationId"];
+            };
+            path: {
+                id: components["parameters"]["Id"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ReceiptInput"];
+            };
+        };
+        responses: {
+            /** @description Created */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ReceiptResponse"];
+                };
+            };
+            default: components["responses"]["Problem"];
+        };
+    };
+    getReceipt: {
+        parameters: {
+            query?: never;
+            header: {
+                "X-Organization-Id": components["parameters"]["OrganizationId"];
+            };
+            path: {
+                id: components["parameters"]["Id"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ReceiptResponse"];
+                };
+            };
+            default: components["responses"]["Problem"];
+        };
+    };
+    updateReceipt: {
+        parameters: {
+            query?: never;
+            header: {
+                "X-Organization-Id": components["parameters"]["OrganizationId"];
+            };
+            path: {
+                id: components["parameters"]["Id"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ReceiptPatch"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ReceiptResponse"];
+                };
+            };
+            default: components["responses"]["Problem"];
+        };
+    };
+    postReceipt: {
+        parameters: {
+            query?: never;
+            header: {
+                "X-Organization-Id": components["parameters"]["OrganizationId"];
+                "Idempotency-Key": components["parameters"]["IdempotencyKey"];
+            };
+            path: {
+                id: components["parameters"]["Id"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["VersionRequired"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ReceiptResponse"];
+                };
+            };
+            default: components["responses"]["Problem"];
+        };
+    };
+    reverseReceipt: {
+        parameters: {
+            query?: never;
+            header: {
+                "X-Organization-Id": components["parameters"]["OrganizationId"];
+                "Idempotency-Key": components["parameters"]["IdempotencyKey"];
+            };
+            path: {
+                id: components["parameters"]["Id"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ReasonRequired"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ReceiptResponse"];
+                };
+            };
+            default: components["responses"]["Problem"];
+        };
+    };
+    listInvoices: {
+        parameters: {
+            query?: {
+                state?: components["schemas"]["InvoiceState"];
+                supplier_id?: string;
+                purchase_order_id?: string;
+                project_id?: string;
+                /** @description Part of the invoice or order number or the supplier name */
+                q?: string;
+                cursor?: components["parameters"]["Cursor"];
+                limit?: components["parameters"]["Limit"];
+            };
+            header: {
+                "X-Organization-Id": components["parameters"]["OrganizationId"];
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["InvoiceListResponse"];
+                };
+            };
+            default: components["responses"]["Problem"];
+        };
+    };
+    createInvoice: {
+        parameters: {
+            query?: never;
+            header: {
+                "X-Organization-Id": components["parameters"]["OrganizationId"];
+                "Idempotency-Key": components["parameters"]["IdempotencyKey"];
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["InvoiceInput"];
+            };
+        };
+        responses: {
+            /** @description Created */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["InvoiceResponse"];
+                };
+            };
+            default: components["responses"]["Problem"];
+        };
+    };
+    getInvoice: {
+        parameters: {
+            query?: never;
+            header: {
+                "X-Organization-Id": components["parameters"]["OrganizationId"];
+            };
+            path: {
+                id: components["parameters"]["Id"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["InvoiceResponse"];
+                };
+            };
+            default: components["responses"]["Problem"];
+        };
+    };
+    updateInvoice: {
+        parameters: {
+            query?: never;
+            header: {
+                "X-Organization-Id": components["parameters"]["OrganizationId"];
+            };
+            path: {
+                id: components["parameters"]["Id"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["InvoicePatch"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["InvoiceResponse"];
+                };
+            };
+            default: components["responses"]["Problem"];
+        };
+    };
+    matchInvoice: {
+        parameters: {
+            query?: never;
+            header: {
+                "X-Organization-Id": components["parameters"]["OrganizationId"];
+            };
+            path: {
+                id: components["parameters"]["Id"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["InvoiceResponse"];
+                };
+            };
+            default: components["responses"]["Problem"];
+        };
+    };
+    voidInvoice: {
+        parameters: {
+            query?: never;
+            header: {
+                "X-Organization-Id": components["parameters"]["OrganizationId"];
+                "Idempotency-Key": components["parameters"]["IdempotencyKey"];
+            };
+            path: {
+                id: components["parameters"]["Id"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ReasonRequired"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["InvoiceResponse"];
+                };
+            };
+            default: components["responses"]["Problem"];
+        };
+    };
+    authorizeInvoice: {
+        parameters: {
+            query?: never;
+            header: {
+                "X-Organization-Id": components["parameters"]["OrganizationId"];
+                "Idempotency-Key": components["parameters"]["IdempotencyKey"];
+            };
+            path: {
+                id: components["parameters"]["Id"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["InvoiceResponse"];
+                };
+            };
+            default: components["responses"]["Problem"];
+        };
+    };
+    reverseInvoice: {
+        parameters: {
+            query?: never;
+            header: {
+                "X-Organization-Id": components["parameters"]["OrganizationId"];
+                "Idempotency-Key": components["parameters"]["IdempotencyKey"];
+            };
+            path: {
+                id: components["parameters"]["Id"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ReasonRequired"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["InvoiceResponse"];
+                };
+            };
+            default: components["responses"]["Problem"];
+        };
+    };
+    listPayments: {
+        parameters: {
+            query?: {
+                cursor?: components["parameters"]["Cursor"];
+                limit?: components["parameters"]["Limit"];
+            };
+            header: {
+                "X-Organization-Id": components["parameters"]["OrganizationId"];
+            };
+            path: {
+                id: components["parameters"]["Id"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PaymentListResponse"];
+                };
+            };
+            default: components["responses"]["Problem"];
+        };
+    };
+    recordPayment: {
+        parameters: {
+            query?: never;
+            header: {
+                "X-Organization-Id": components["parameters"]["OrganizationId"];
+                "Idempotency-Key": components["parameters"]["IdempotencyKey"];
+            };
+            path: {
+                id: components["parameters"]["Id"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PaymentInput"];
+            };
+        };
+        responses: {
+            /** @description Created */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PaymentResponse"];
+                };
+            };
+            default: components["responses"]["Problem"];
+        };
+    };
+    reversePayment: {
+        parameters: {
+            query?: never;
+            header: {
+                "X-Organization-Id": components["parameters"]["OrganizationId"];
+                "Idempotency-Key": components["parameters"]["IdempotencyKey"];
+            };
+            path: {
+                id: components["parameters"]["Id"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ReasonRequired"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PaymentResponse"];
+                };
+            };
+            default: components["responses"]["Problem"];
+        };
+    };
+    listNotifications: {
+        parameters: {
+            query?: {
+                /** @description Only those not read yet */
+                unread?: boolean;
+                cursor?: components["parameters"]["Cursor"];
+                limit?: components["parameters"]["Limit"];
+            };
+            header: {
+                "X-Organization-Id": components["parameters"]["OrganizationId"];
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["NotificationListResponse"];
+                };
+            };
+            default: components["responses"]["Problem"];
+        };
+    };
+    readNotification: {
+        parameters: {
+            query?: never;
+            header: {
+                "X-Organization-Id": components["parameters"]["OrganizationId"];
+            };
+            path: {
+                id: components["parameters"]["Id"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["NotificationResponse"];
+                };
+            };
+            default: components["responses"]["Problem"];
+        };
+    };
+    readAllNotifications: {
+        parameters: {
+            query?: never;
+            header: {
+                "X-Organization-Id": components["parameters"]["OrganizationId"];
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ReadAllResponse"];
+                };
+            };
+            default: components["responses"]["Problem"];
+        };
+    };
+    listRequisitionComments: {
+        parameters: {
+            query?: {
+                cursor?: components["parameters"]["Cursor"];
+                limit?: components["parameters"]["Limit"];
+            };
+            header: {
+                "X-Organization-Id": components["parameters"]["OrganizationId"];
+            };
+            path: {
+                id: components["parameters"]["Id"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CommentListResponse"];
+                };
+            };
+            default: components["responses"]["Problem"];
+        };
+    };
+    createRequisitionComment: {
+        parameters: {
+            query?: never;
+            header: {
+                "X-Organization-Id": components["parameters"]["OrganizationId"];
+                "Idempotency-Key": components["parameters"]["IdempotencyKey"];
+            };
+            path: {
+                id: components["parameters"]["Id"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CommentInput"];
+            };
+        };
+        responses: {
+            /** @description Created */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CommentResponse"];
+                };
+            };
+            default: components["responses"]["Problem"];
+        };
+    };
+    listRequisitionTimeline: {
+        parameters: {
+            query?: {
+                cursor?: components["parameters"]["Cursor"];
+                limit?: components["parameters"]["Limit"];
+            };
+            header: {
+                "X-Organization-Id": components["parameters"]["OrganizationId"];
+            };
+            path: {
+                id: components["parameters"]["Id"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TimelineResponse"];
+                };
+            };
+            default: components["responses"]["Problem"];
+        };
+    };
+    listPurchaseOrderComments: {
+        parameters: {
+            query?: {
+                cursor?: components["parameters"]["Cursor"];
+                limit?: components["parameters"]["Limit"];
+            };
+            header: {
+                "X-Organization-Id": components["parameters"]["OrganizationId"];
+            };
+            path: {
+                id: components["parameters"]["Id"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CommentListResponse"];
+                };
+            };
+            default: components["responses"]["Problem"];
+        };
+    };
+    createPurchaseOrderComment: {
+        parameters: {
+            query?: never;
+            header: {
+                "X-Organization-Id": components["parameters"]["OrganizationId"];
+                "Idempotency-Key": components["parameters"]["IdempotencyKey"];
+            };
+            path: {
+                id: components["parameters"]["Id"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CommentInput"];
+            };
+        };
+        responses: {
+            /** @description Created */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CommentResponse"];
+                };
+            };
+            default: components["responses"]["Problem"];
+        };
+    };
+    listPurchaseOrderTimeline: {
+        parameters: {
+            query?: {
+                cursor?: components["parameters"]["Cursor"];
+                limit?: components["parameters"]["Limit"];
+            };
+            header: {
+                "X-Organization-Id": components["parameters"]["OrganizationId"];
+            };
+            path: {
+                id: components["parameters"]["Id"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TimelineResponse"];
+                };
+            };
+            default: components["responses"]["Problem"];
+        };
+    };
+    listInvoiceComments: {
+        parameters: {
+            query?: {
+                cursor?: components["parameters"]["Cursor"];
+                limit?: components["parameters"]["Limit"];
+            };
+            header: {
+                "X-Organization-Id": components["parameters"]["OrganizationId"];
+            };
+            path: {
+                id: components["parameters"]["Id"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CommentListResponse"];
+                };
+            };
+            default: components["responses"]["Problem"];
+        };
+    };
+    createInvoiceComment: {
+        parameters: {
+            query?: never;
+            header: {
+                "X-Organization-Id": components["parameters"]["OrganizationId"];
+                "Idempotency-Key": components["parameters"]["IdempotencyKey"];
+            };
+            path: {
+                id: components["parameters"]["Id"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CommentInput"];
+            };
+        };
+        responses: {
+            /** @description Created */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CommentResponse"];
+                };
+            };
+            default: components["responses"]["Problem"];
+        };
+    };
+    listInvoiceTimeline: {
+        parameters: {
+            query?: {
+                cursor?: components["parameters"]["Cursor"];
+                limit?: components["parameters"]["Limit"];
+            };
+            header: {
+                "X-Organization-Id": components["parameters"]["OrganizationId"];
+            };
+            path: {
+                id: components["parameters"]["Id"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TimelineResponse"];
+                };
+            };
+            default: components["responses"]["Problem"];
+        };
+    };
+    initiateAttachment: {
+        parameters: {
+            query?: never;
+            header: {
+                "X-Organization-Id": components["parameters"]["OrganizationId"];
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AttachmentInput"];
+            };
+        };
+        responses: {
+            /** @description Created */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["InitiatedAttachmentResponse"];
+                };
+            };
+            default: components["responses"]["Problem"];
+        };
+    };
+    completeAttachment: {
+        parameters: {
+            query?: never;
+            header: {
+                "X-Organization-Id": components["parameters"]["OrganizationId"];
+            };
+            path: {
+                id: components["parameters"]["Id"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AttachmentResponse"];
+                };
+            };
+            default: components["responses"]["Problem"];
+        };
+    };
+    getAttachment: {
+        parameters: {
+            query?: never;
+            header: {
+                "X-Organization-Id": components["parameters"]["OrganizationId"];
+            };
+            path: {
+                id: components["parameters"]["Id"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AttachmentResponse"];
+                };
+            };
+            default: components["responses"]["Problem"];
+        };
+    };
+    downloadAttachment: {
+        parameters: {
+            query?: never;
+            header: {
+                "X-Organization-Id": components["parameters"]["OrganizationId"];
+            };
+            path: {
+                id: components["parameters"]["Id"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SignedUrlResponse"];
+                };
+            };
+            default: components["responses"]["Problem"];
+        };
+    };
+    listRequisitionAttachments: {
+        parameters: {
+            query?: {
+                cursor?: components["parameters"]["Cursor"];
+                limit?: components["parameters"]["Limit"];
+            };
+            header: {
+                "X-Organization-Id": components["parameters"]["OrganizationId"];
+            };
+            path: {
+                id: components["parameters"]["Id"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AttachmentListResponse"];
+                };
+            };
+            default: components["responses"]["Problem"];
+        };
+    };
+    listPurchaseOrderAttachments: {
+        parameters: {
+            query?: {
+                cursor?: components["parameters"]["Cursor"];
+                limit?: components["parameters"]["Limit"];
+            };
+            header: {
+                "X-Organization-Id": components["parameters"]["OrganizationId"];
+            };
+            path: {
+                id: components["parameters"]["Id"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AttachmentListResponse"];
+                };
+            };
+            default: components["responses"]["Problem"];
+        };
+    };
+    listReceiptAttachments: {
+        parameters: {
+            query?: {
+                cursor?: components["parameters"]["Cursor"];
+                limit?: components["parameters"]["Limit"];
+            };
+            header: {
+                "X-Organization-Id": components["parameters"]["OrganizationId"];
+            };
+            path: {
+                id: components["parameters"]["Id"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AttachmentListResponse"];
+                };
+            };
+            default: components["responses"]["Problem"];
+        };
+    };
+    listInvoiceAttachments: {
+        parameters: {
+            query?: {
+                cursor?: components["parameters"]["Cursor"];
+                limit?: components["parameters"]["Limit"];
+            };
+            header: {
+                "X-Organization-Id": components["parameters"]["OrganizationId"];
+            };
+            path: {
+                id: components["parameters"]["Id"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AttachmentListResponse"];
+                };
+            };
+            default: components["responses"]["Problem"];
+        };
+    };
+    getDashboard: {
+        parameters: {
+            query?: never;
+            header: {
+                "X-Organization-Id": components["parameters"]["OrganizationId"];
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DashboardResponse"];
+                };
+            };
+            default: components["responses"]["Problem"];
+        };
+    };
+    getSpendReport: {
+        parameters: {
+            query?: {
+                project_id?: string;
+            };
+            header: {
+                "X-Organization-Id": components["parameters"]["OrganizationId"];
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SpendReportResponse"];
+                };
+            };
+            default: components["responses"]["Problem"];
+        };
+    };
+    getOverdueReport: {
+        parameters: {
+            query?: {
+                project_id?: string;
+            };
+            header: {
+                "X-Organization-Id": components["parameters"]["OrganizationId"];
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OverdueReportResponse"];
+                };
+            };
+            default: components["responses"]["Problem"];
+        };
+    };
+    exportSpendReport: {
+        parameters: {
+            query?: {
+                project_id?: string;
+            };
+            header: {
+                "X-Organization-Id": components["parameters"]["OrganizationId"];
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description UTF-8 with a byte order mark, so that spreadsheets show all names correctly */
+            200: {
+                headers: {
+                    "Content-Disposition"?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "text/csv": string;
+                };
+            };
+            default: components["responses"]["Problem"];
+        };
+    };
+    exportOverdueReport: {
+        parameters: {
+            query?: {
+                project_id?: string;
+            };
+            header: {
+                "X-Organization-Id": components["parameters"]["OrganizationId"];
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description UTF-8 with a byte order mark, so that spreadsheets show all names correctly */
+            200: {
+                headers: {
+                    "Content-Disposition"?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "text/csv": string;
                 };
             };
             default: components["responses"]["Problem"];

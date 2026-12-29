@@ -1,6 +1,7 @@
 import Link from "next/link";
 import type { ReactNode } from "react";
 import { Button } from "@/components/ui/button";
+import { withQuery, type Query } from "@/lib/query";
 
 type RowProps = Readonly<{ title: ReactNode; description?: ReactNode; actions?: ReactNode }>;
 
@@ -22,21 +23,27 @@ export function EmptyState({ children }: Readonly<{ children: ReactNode }>) {
   return <p className="rounded-lg border bg-card px-4 py-6 text-muted-foreground">{children}</p>;
 }
 
-type PagesProps = Readonly<{ path: string; isFirst: boolean; nextCursor: string | null }>;
+type PagesProps = Readonly<{
+  path: string;
+  /** Filters to keep while moving through the pages */
+  query?: Query;
+  isFirst: boolean;
+  nextCursor: string | null;
+}>;
 
 /** Moves through a long list. Shows nothing when everything fits on one page. */
-export function ListPages({ path, isFirst, nextCursor }: PagesProps) {
+export function ListPages({ path, query, isFirst, nextCursor }: PagesProps) {
   if (isFirst && !nextCursor) return null;
   return (
     <nav aria-label="Pages" className="flex gap-2">
       {!isFirst && (
         <Button asChild variant="outline">
-          <Link href={path}>First page</Link>
+          <Link href={withQuery(path, query)}>First page</Link>
         </Button>
       )}
       {nextCursor && (
         <Button asChild variant="outline">
-          <Link href={`${path}?cursor=${encodeURIComponent(nextCursor)}`}>Next page</Link>
+          <Link href={withQuery(path, { ...query, cursor: nextCursor })}>Next page</Link>
         </Button>
       )}
     </nav>

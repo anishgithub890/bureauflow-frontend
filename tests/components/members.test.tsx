@@ -6,7 +6,8 @@ import { MemberList } from "@/features/members/member-list";
 import { answerWith, answerWithProblem, renderApp, send, sentRequest } from "../support/api-calls";
 
 const refresh = vi.fn();
-vi.mock("next/navigation", () => ({ useRouter: () => ({ refresh }) }));
+const router = { refresh };
+vi.mock("next/navigation", () => ({ useRouter: () => router }));
 
 const member = (id: string, name: string, extra: object = {}) => ({
   id: `m-${id}`,
@@ -49,7 +50,7 @@ describe("MemberList", () => {
     await user.click(dialog.getByRole("button", { name: "Save roles" }));
 
     await vi.waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
-    expect(await sentRequest()).toEqual({
+    expect(await sentRequest()).toMatchObject({
       call: "PUT /members/m-bilal/roles",
       organization: "org-1",
       body: { roles: ["requester", "project_manager"] },
@@ -90,6 +91,8 @@ describe("MemberList", () => {
       "This member no longer has access. (Reference: trace-1)",
     );
     expect(refresh).not.toHaveBeenCalled();
+    await user.click(screen.getByRole("button", { name: "Cancel" }));
+    await vi.waitFor(() => expect(refresh).toHaveBeenCalled()); // the list was out of date
   });
 });
 
@@ -102,7 +105,7 @@ describe("InviteMember", () => {
     await user.click(screen.getByRole("checkbox", { name: "Receiver" }));
     await user.click(screen.getByRole("button", { name: "Send invitation" }));
     expect(await screen.findByRole("status")).toHaveTextContent(/new@example\.test.*5 January 2027/);
-    expect(await sentRequest()).toEqual({
+    expect(await sentRequest()).toMatchObject({
       call: "POST /invitations",
       organization: "org-1",
       body: { email: "new@example.test", roles: ["receiver"] },
@@ -126,7 +129,7 @@ describe("InviteMember", () => {
     await user.type(screen.getByLabelText("Email"), "new@example.test");
     await user.click(screen.getByRole("checkbox", { name: "Receiver" }));
     await user.click(screen.getByRole("button", { name: "Send invitation" }));
-    expect(await screen.findByRole("alert")).toHaveTextContent("email is not valid");
+    expect(await screen.findByRole("alert")).toHaveTextContent("Email is not valid");
   });
 });
 

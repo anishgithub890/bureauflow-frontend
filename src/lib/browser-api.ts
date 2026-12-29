@@ -46,11 +46,27 @@ export async function dataOf<T>(answer: Promise<{ data?: { data: T }; error?: Pr
 /** Request parameters that say which organization a request is about. */
 export const inOrganization = (id: string) => ({ header: { "X-Organization-Id": id } });
 
+/** The same, for a change that must happen only once even if it is sent twice. */
+export const onceInOrganization = (id: string, idempotencyKey: string) => ({
+  header: { "X-Organization-Id": id, "Idempotency-Key": idempotencyKey },
+});
+
+/** "lines.0.unit_price_minor" becomes "Line 1, unit price". */
+export function describeField(field: string): string {
+  const words = field
+    .replace(/^(line|charge)s[.[](\d+)\]?\.?/, (_, item: string, index: string) => `${item} ${Number(index) + 1}, `)
+    .replace(/_(minor|bps|id)$/, "")
+    .replaceAll("_", " ")
+    .replace(/, $/, "");
+  return words.charAt(0).toUpperCase() + words.slice(1);
+}
+
 const MESSAGES: Record<string, string> = {
   temporarily_unavailable: "The service is not available right now. Please try again in a moment.",
   stale_version: "Someone else changed this in the meantime. Close this window, open it again and check your change.",
   rate_limited: "Too many requests. Please wait a minute and try again.",
   email_not_verified: "Confirm your email address first, then try again.",
+  untrusted_origin: "This request was blocked. Reload the page and try again.",
   unauthenticated: "Your session has ended. Please log in again.",
 };
 
@@ -58,7 +74,7 @@ const MESSAGES: Record<string, string> = {
 export function describeError(error: unknown): string {
   if (!(error instanceof ApiProblem)) return "There was a problem with the connection. Check it and try again.";
   const { code, detail, title, errors = [], trace_id: reference } = error.problem;
-  const refused = errors.map(({ field, message }) => `${field} ${message}`).join("; ");
+  const refused = errors.map(({ field, message }) => `${describeField(field)} ${message}`).join("; ");
   const text = refused ? `Check what you entered: ${refused}.` : (MESSAGES[code] ?? detail ?? title);
   return `${text} (Reference: ${reference})`;
 }

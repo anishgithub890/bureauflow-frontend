@@ -19,6 +19,8 @@ export async function sentRequest() {
   return {
     call: `${request.method} ${new URL(request.url).pathname.replace("/api/bff", "")}`,
     organization: request.headers.get("x-organization-id"),
+    /** Whether the API can recognize the same change sent twice */
+    isOnce: request.headers.has("idempotency-key"),
     body: request.body ? ((await request.clone().json()) as unknown) : undefined,
   };
 }

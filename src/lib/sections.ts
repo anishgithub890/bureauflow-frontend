@@ -17,6 +17,21 @@ export const SECTIONS = {
     description: "Decide on requests that are waiting for you.",
     permission: "approval.decide",
   },
+  "purchase-orders": {
+    label: "Purchase orders",
+    description: "Order from suppliers and record what arrives.",
+    permission: "po.read",
+  },
+  invoices: {
+    label: "Invoices",
+    description: "Check supplier invoices against orders and deliveries, and record payments.",
+    permission: "invoice.read",
+  },
+  suppliers: {
+    label: "Suppliers",
+    description: "Keep the companies you buy from up to date.",
+    permission: "supplier.read",
+  },
   projects: {
     label: "Projects",
     description: "See projects, their sites and the people assigned to them.",
@@ -27,7 +42,17 @@ export const SECTIONS = {
     description: "See what is allocated, reserved, committed, spent and available.",
     permission: "budget.read",
   },
+  reports: {
+    label: "Reports",
+    description: "See spending by project, and everything that is late.",
+    permission: "requisition.read",
+  },
   members: { label: "Members", description: "Invite people and decide what they may do.", permission: "member.manage" },
+  company: {
+    label: "Company details",
+    description: "Set the name, address and tax number printed on purchase orders.",
+    permission: "member.manage",
+  },
   "approval-rules": {
     label: "Approval rules",
     description: "Choose who approves requests, and in which order.",
