@@ -1,0 +1,8 @@
+# Added to the backend's compose.yaml by "make up". Without it, Keycloak keeps its accounts inside the container,
+# and people who registered lose their login whenever that container is replaced.
+services:
+  keycloak:
+    volumes: ["keycloak-data:/opt/keycloak/data"]
+
+volumes:
+  keycloak-data:

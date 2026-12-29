@@ -30,6 +30,34 @@ Log in as `amira`, `bilal` or `chen`. Their password is `DEV_USER_PASSWORD` in t
 
 Use Chrome or Firefox: Safari may refuse Secure cookies on `http://localhost`. Port 3000 is fixed, because Keycloak returns only to that address.
 
+## Run everything as Docker images
+
+To use BureauFlow instead of changing its code, run one command here. It builds the images and starts the app, API, login, file storage, virus scanner, local mailbox and monitoring:
+
+```bash
+make up
+```
+
+Port 3000 must be free, so stop `pnpm dev` first. The first start takes several minutes.
+
+| Command       | Purpose                                                |
+| ------------- | ------------------------------------------------------ |
+| `make up`     | Build and start everything, and show the addresses     |
+| `make status` | Show what is running                                   |
+| `make logs`   | Follow the messages of the app, the API and the worker |
+| `make down`   | Stop everything; data and accounts are kept            |
+| `make image`  | Build only the web image                               |
+
+| Address                | Content                                                                     |
+| ---------------------- | --------------------------------------------------------------------------- |
+| http://localhost:3000  | The app                                                                     |
+| http://localhost:8025  | Emails and alerts                                                           |
+| http://localhost:3001  | Grafana dashboard: user `admin`, `GRAFANA_PASSWORD` in the backend's `.env` |
+| http://localhost:9090  | Prometheus: the numbers behind the dashboard, from the API and the worker   |
+| http://localhost:16686 | Traces: how long each step of a request took                                |
+
+Start the backend with `make up`, not with its own `make dev` or `make monitoring`: those keep accounts inside the Keycloak container, so people who registered would lose their login when it is replaced.
+
 ## Work on it
 
 | Command                                      | Purpose                                                                                                                                                                                                                                    |
