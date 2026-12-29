@@ -20,3 +20,9 @@ export const plainQuantity = (quantity: string): string => fromThousandths(toTho
 
 /** "1250.500" becomes "1,250.5". */
 export const formatQuantity = (quantity: string): string => format.format(quantity as `${number}`);
+
+/** What is left of a quantity, never less than zero. */
+export function remaining(quantity: string, ...taken: readonly string[]): string {
+  const left = taken.reduce((sum, item) => sum - toThousandths(item), toThousandths(quantity));
+  return fromThousandths(Math.max(left, 0));
+}

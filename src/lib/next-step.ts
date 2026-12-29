@@ -29,6 +29,11 @@ const ORDER_STAGES: Record<Schema<"PurchaseOrderState">, Stage> = {
 export const requisitionStage = (state: Schema<"RequisitionState">): Stage => REQUISITION_STAGES[state];
 export const orderStage = (state: Schema<"PurchaseOrderState">): Stage => ORDER_STAGES[state];
 
+const AFTER_ISSUE: readonly Schema<"PurchaseOrderState">[] = ["ISSUED", "PARTIALLY_RECEIVED", "RECEIVED"];
+
+/** Goods and invoices are only possible while an order is running. */
+export const canBeInvoiced = (state: Schema<"PurchaseOrderState">): boolean => AFTER_ISSUE.includes(state);
+
 type RequestSituation = Readonly<{
   isOwner: boolean;
   canBuy: boolean;

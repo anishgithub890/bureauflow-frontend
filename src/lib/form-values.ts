@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { today } from "./dates";
 import { parseMoney, parsePercent } from "./money";
 import { parseQuantity, toThousandths } from "./quantity";
 
@@ -36,6 +37,9 @@ export const requiredText = (longest: number) => optionalText(longest).min(1, "F
 export const choice = z.string().min(1, "Choose one.");
 
 export const date = z.string().regex(ISO_DATE, "Choose a date.");
+
+/** A day on which something happened already. */
+export const pastDate = date.refine((day) => day <= today(), "This day is in the future.");
 
 /** An empty field means "no date". */
 export const optionalDate = z

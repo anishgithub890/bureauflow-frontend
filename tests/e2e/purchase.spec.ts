@@ -192,5 +192,66 @@ test("three people buy something, from the budget to the closed order", async ({
     await buyer.goto(order);
   });
 
+  await test.step("a part arrives, and an invoice for everything does not match", async () => {
+    await buyer.getByRole("link", { name: "Record delivery" }).click();
+    await buyer.getByLabel("Accepted (m)").fill("80");
+    await buyer.getByLabel("Refused (m)").fill("20");
+    await buyer.getByLabel("Why was it refused?").fill("Broken");
+    await button(buyer, "Save and check").click();
+    await saveDialog(buyer, "Confirm delivery", "Confirm delivery");
+    await status(buyer, "Confirmed");
+    await buyer.getByRole("link", { name: /^PO-/ }).click();
+    await status(buyer, "Partly delivered");
+
+    await buyer.getByRole("link", { name: "Enter invoice" }).click();
+    await buyer.getByLabel("Supplier's invoice number").fill("INV-1");
+    await buyer.getByLabel("Invoice date").fill(dayFromNow(0));
+    await buyer.getByLabel("Quantity").fill("100");
+    await buyer.getByLabel("Net (AED)").fill("4,800");
+    await buyer.getByLabel("VAT (AED)", { exact: true }).fill("240");
+    await buyer.getByLabel("Total (AED)").fill("5,040");
+    await button(buyer, "Save and check").click();
+    await status(buyer, "Does not match");
+    await expect(buyer.getByText(/That is 20 m too much, AED 960.00 before VAT/)).toBeVisible();
+    await expectNoSidewaysScroll(buyer);
+  });
+
+  await test.step("the rest arrives, so the same invoice matches and is authorized", async () => {
+    const invoice = buyer.url();
+    await buyer.getByRole("link", { name: /^PO-/ }).click();
+    await buyer.getByRole("link", { name: "Record delivery" }).click();
+    await expect(buyer.getByLabel("Accepted (m)")).toHaveValue("20");
+    await button(buyer, "Save and check").click();
+    await saveDialog(buyer, "Confirm delivery", "Confirm delivery");
+    await buyer.goto(invoice);
+    await expect(async () => {
+      await button(buyer, /^Check (again|invoice)$/).click({ timeout: 1000 });
+      await status(buyer, "Matches");
+    }).toPass();
+    await expect(buyer.getByText(/Someone else must authorize it/)).toBeVisible();
+    await finance.goto(invoice);
+    await saveDialog(finance, "Authorize", "Authorize");
+    await status(finance, "Authorized");
+    await buyer.reload();
+  });
+
+  await test.step("the payment is recorded in two parts, then the order is closed", async () => {
+    for (const [reference, amount] of [
+      ["TT-1", "1,000"],
+      ["TT-2", "4,040.00"],
+    ] as const) {
+      await saveDialog(buyer, "Record payment", "Record payment", async () => {
+        await buyer.getByLabel("Amount (AED)").fill(amount);
+        await buyer.getByLabel("Bank reference").fill(reference);
+      });
+      await expect(buyer.getByText(reference, { exact: false }).first()).toBeVisible();
+    }
+    await status(buyer, "Paid");
+    await buyer.getByRole("link", { name: /^PO-/ }).click();
+    await saveDialog(buyer, "Close order", "Close order");
+    await status(buyer, "Closed");
+    await expect(buyer.getByText("(done)")).toHaveCount(6);
+  });
+
   expect(errors.flat()).toEqual([]);
 });

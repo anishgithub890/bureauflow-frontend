@@ -8,11 +8,14 @@ import { StatusBadge } from "@/components/status-badge";
 import { Button } from "@/components/ui/button";
 import { ApprovalHistory } from "@/features/approvals/approval-history";
 import { DecisionPanel } from "@/features/approvals/decision-panel";
+import { DeliverySection } from "@/features/deliveries/delivery-section";
+import { InvoiceSection } from "@/features/invoices/invoice-section";
 import { OrderActions } from "@/features/orders/order-actions";
+import { OrderProgress } from "@/features/orders/order-progress";
 import { orderName } from "@/features/orders/order-row";
 import { formatDate, formatTime } from "@/lib/dates";
 import { documentPath } from "@/lib/documents";
-import { orderNextStep, orderStage } from "@/lib/next-step";
+import { canBeInvoiced, orderNextStep, orderStage } from "@/lib/next-step";
 import { organizationPath, SECTIONS } from "@/lib/sections";
 import { ORDER_STATES } from "@/lib/states";
 import { loadNames } from "@/server/names";
@@ -20,17 +23,30 @@ import { can, loadForPage, requireMe, requireOrganization } from "@/server/page-
 
 export const metadata: Metadata = { title: "Purchase order" };
 
+/** The invoices page shows more, in the unlikely case that an order has more. */
+const MOST_INVOICES = 50;
+
 export default async function OrderPage({ params }: PageProps<"/o/[organization]/purchase-orders/[order]">) {
   const { organization: slug, order: orderId } = await params;
   const { id } = await requireOrganization(slug);
-  const [me, order, names, canManage, canIssue, canReceive, canReadRequest] = await Promise.all([
-    requireMe(),
-    loadForPage((api) => api.loadOrder(id, orderId)),
-    loadNames(id),
-    can(id, "po.manage"),
-    can(id, "po.issue"),
-    can(id, "receipt.post"),
-    can(id, "requisition.read"),
+  const [me, order, names, canManage, canIssue, canReceive, canReadRequest, canReadInvoices, canEnterInvoices] =
+    await Promise.all([
+      requireMe(),
+      loadForPage((api) => api.loadOrder(id, orderId)),
+      loadNames(id),
+      can(id, "po.manage"),
+      can(id, "po.issue"),
+      can(id, "receipt.post"),
+      can(id, "requisition.read"),
+      can(id, "invoice.read"),
+      can(id, "invoice.enter"),
+    ]);
+  const wasIssued = order.issued_at !== undefined;
+  const [receipts, invoices] = await Promise.all([
+    wasIssued ? loadForPage((api) => api.listReceipts(id, orderId)) : [],
+    wasIssued && canReadInvoices
+      ? loadForPage((api) => api.listInvoices(id, { purchase_order_id: orderId, limit: MOST_INVOICES }))
+      : { items: [] },
   ]);
   const path = organizationPath(slug, "purchase-orders");
   const wasRejected = order.approvals.at(-1)?.state === "REJECTED";
@@ -83,6 +99,29 @@ export default async function OrderPage({ params }: PageProps<"/o/[organization]
       <PageSection title="Ordered">
         <PriceLines caption="Ordered lines" lines={order.lines} totals={order} />
       </PageSection>
+      {wasIssued && (
+        <>
+          <PageSection title="Delivered and invoiced">
+            <OrderProgress lines={order.lines} />
+          </PageSection>
+          <DeliverySection
+            orderPath={`${path}/${orderId}`}
+            receipts={receipts}
+            canAdd={canReceive && (order.state === "ISSUED" || order.state === "PARTIALLY_RECEIVED")}
+          />
+          {canReadInvoices && (
+            <InvoiceSection
+              slug={slug}
+              invoices={invoices.items}
+              newHref={
+                canEnterInvoices && canBeInvoiced(order.state)
+                  ? `${organizationPath(slug, "invoices")}/new?order=${orderId}`
+                  : undefined
+              }
+            />
+          )}
+        </>
+      )}
       {order.approvals.length > 0 && (
         <PageSection title="Approval">
           <ApprovalHistory tasks={order.approvals} />
