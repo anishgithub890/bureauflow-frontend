@@ -73,6 +73,7 @@ describe("QuotationForm", () => {
     expect(await screen.findByText("AED 4,882.50")).toBeVisible();
     await press(user, "Save draft");
     await vi.waitFor(() => expect(router.push).toHaveBeenCalledWith("/o/a/requisitions/r-1/quotations/q-1"));
+    expect(router.refresh).not.toHaveBeenCalled(); // the page is left, so loading it again would be wasted
     expect(await sentRequest()).toMatchObject({
       call: "POST /requisitions/r-1/quotations",
       body: {

@@ -12,6 +12,7 @@ import { MatchResult } from "@/features/invoices/match-result";
 import { invoiceNextStep } from "@/features/invoices/next-step";
 import { PaymentList } from "@/features/payments/payment-list";
 import { RecordPayment } from "@/features/payments/record-payment";
+import { FilesSection } from "@/features/files/files-section";
 import type { Schema } from "@/lib/api-types";
 import { formatDate, formatTime } from "@/lib/dates";
 import { documentPath } from "@/lib/documents";
@@ -112,6 +113,13 @@ export default async function InvoicePage({ params }: PageProps<"/o/[organizatio
           )}
         </PageSection>
       )}
+      <FilesSection
+        organizationId={id}
+        type="INVOICE"
+        id={invoiceId}
+        intro="The scan or photo of the invoice."
+        canAdd={canEnter}
+      />
       <DocumentActivity organizationId={id} kind="invoices" id={invoiceId} />
     </Page>
   );

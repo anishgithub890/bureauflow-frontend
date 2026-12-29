@@ -1,7 +1,6 @@
 "use client";
 
 import { zodResolver } from "@hookform/resolvers/zod";
-import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { useForm, useWatch, type UseFormReturn } from "react-hook-form";
 import { FormField } from "@/components/form-field";
@@ -100,7 +99,6 @@ function save(
 
 /** Copies a supplier's invoice into the system and checks it at once. */
 export function InvoiceForm({ organizationId, path, order, invoice }: Props) {
-  const router = useRouter();
   // What was on screen when the form opened. A newer version would hide someone else's change.
   const [original] = useState(invoice);
   const [fields] = useState(() => fieldsOf(order, invoice));
@@ -116,7 +114,7 @@ export function InvoiceForm({ organizationId, path, order, invoice }: Props) {
         .catch(() => undefined);
       return saved;
     },
-    ({ id }) => router.push(`${path}/${id}`),
+    ({ id }) => `${path}/${id}`,
   );
   return (
     <PageForm

@@ -4,8 +4,12 @@ import Link from "next/link";
 import type { ReactNode } from "react";
 
 /** A bordered list in which every row opens a page. */
-export function LinkList({ children }: Readonly<{ children: ReactNode }>) {
-  return <ul className="divide-y rounded-lg border bg-card">{children}</ul>;
+export function LinkList({ label, children }: Readonly<{ label?: string; children: ReactNode }>) {
+  return (
+    <ul aria-label={label} className="divide-y rounded-lg border bg-card">
+      {children}
+    </ul>
+  );
 }
 
 type RowProps = Readonly<{

@@ -1,7 +1,6 @@
 "use client";
 
 import { zodResolver } from "@hookform/resolvers/zod";
-import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { useForm } from "react-hook-form";
 import { FormField, SelectField, TextAreaField } from "@/components/form-field";
@@ -41,14 +40,13 @@ function save({ organizationId, requisitionId, original }: Place, values: Quotat
 
 /** Copies a supplier's offer into the system. */
 export function QuotationForm({ organizationId, requisitionId, path, requestedLines, suppliers, quotation }: Props) {
-  const router = useRouter();
   // The version on screen when the form opened. A newer one would hide someone else's change.
   const [original] = useState(quotation);
   const form = useForm({ resolver: zodResolver(quotationInput), defaultValues: fieldsOf(requestedLines, original) });
   const { errors } = form.formState;
   const change = useSave(
     (values: QuotationValues) => save({ organizationId, requisitionId, original }, values),
-    ({ id }) => router.push(`${path}/${id}`),
+    ({ id }) => `${path}/${id}`,
   );
   return (
     <PageForm

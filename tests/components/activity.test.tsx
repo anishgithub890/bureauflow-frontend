@@ -84,6 +84,7 @@ test("tells the history in plain words, also for something it does not know", ()
         entry("1", "requisition.submit"),
         entry("2", "approval_task.decide", { step: "Finance", decision: "REJECTED", reason: "Too expensive" }),
         entry("3", "attachment.upload", { file_name: "offer.pdf" }),
+        entry("5", "attachment.reject", { file_name: "fake.pdf", reason: "WRONG_TYPE" }),
         entry("4", "robot.dance", { actor: undefined }),
       ]}
     />,
@@ -95,6 +96,7 @@ test("tells the history in plain words, also for something it does not know", ()
     "Submitted for approval",
     "Rejected at step “Finance”: “Too expensive”",
     "File added: offer.pdf",
+    "File refused: fake.pdf: its content is not what its name says",
     "Something was changed",
   ]);
   expect(screen.getByText(/BureauFlow/)).toBeVisible(); // nobody did it, so the system did

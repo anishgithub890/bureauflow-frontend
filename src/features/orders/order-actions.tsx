@@ -1,6 +1,5 @@
 "use client";
 
-import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { ActionDialog, ConfirmForm, DialogForm } from "@/components/action-dialog";
 import { ReasonDialog } from "@/components/reason-dialog";
@@ -13,7 +12,6 @@ import { EditOrder } from "./edit-order";
 type CreateProps = Readonly<{ organizationId: string; quotationId: string; path: string }>;
 
 function CreateForm({ organizationId, quotationId, path, onSaved }: CreateProps & Readonly<{ onSaved: () => void }>) {
-  const router = useRouter();
   const creation = useSave(
     (_: undefined, key) => {
       const body = { quotation_id: quotationId };
@@ -21,7 +19,7 @@ function CreateForm({ organizationId, quotationId, path, onSaved }: CreateProps 
     },
     ({ id }) => {
       onSaved();
-      router.push(`${path}/${id}`);
+      return `${path}/${id}`;
     },
   );
   return (

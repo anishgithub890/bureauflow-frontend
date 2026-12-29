@@ -2,7 +2,6 @@
 
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useQuery } from "@tanstack/react-query";
-import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { useForm, useWatch } from "react-hook-form";
 import { FormField, SelectField, TextAreaField } from "@/components/form-field";
@@ -52,7 +51,6 @@ function save(organizationId: string, original: Schema<"Requisition"> | undefine
 }
 
 export function RequisitionForm({ organizationId, path, projects, categories, requisition }: Props) {
-  const router = useRouter();
   // The version on screen when the form opened. A newer one would hide another change.
   const [original] = useState(requisition);
   const form = useForm({ resolver: zodResolver(requisitionInput), defaultValues: fieldsOf(original) });
@@ -61,7 +59,7 @@ export function RequisitionForm({ organizationId, path, projects, categories, re
   const sites = useSites(organizationId, projectId, original?.site_id);
   const change = useSave(
     (values: RequisitionValues) => save(organizationId, original, values),
-    ({ id }) => router.push(`${path}/${id}`),
+    ({ id }) => `${path}/${id}`,
   );
   return (
     <PageForm

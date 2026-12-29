@@ -14,6 +14,7 @@ import { CreateOrder } from "@/features/orders/order-actions";
 import { OrderRow } from "@/features/orders/order-row";
 import { QuotationSection } from "@/features/quotations/quotation-section";
 import { CancelRequisition, SubmitRequisition } from "@/features/requisitions/requisition-actions";
+import { FilesSection } from "@/features/files/files-section";
 import type { Schema } from "@/lib/api-types";
 import { formatDate, formatTime } from "@/lib/dates";
 import { requisitionNextStep, requisitionStage } from "@/lib/next-step";
@@ -126,6 +127,13 @@ export default async function RequisitionPage({ params }: Props) {
           <ApprovalHistory tasks={requisition.approvals} />
         </PageSection>
       )}
+      <FilesSection
+        organizationId={id}
+        type="REQUISITION"
+        id={requisitionId}
+        intro="Drawings, photos or anything else that explains the request."
+        canAdd={isOwner}
+      />
       <DocumentActivity organizationId={id} kind="requisitions" id={requisitionId} />
     </Page>
   );

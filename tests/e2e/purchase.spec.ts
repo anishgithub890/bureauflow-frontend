@@ -8,6 +8,7 @@ import {
   logIn,
   open,
   readEmail,
+  waitForGoodStart,
   watchErrors,
 } from "./support";
 
@@ -16,9 +17,9 @@ type Colleague = Readonly<{ user: string; name: string; roles: readonly string[]
 const bilal: Colleague = {
   user: "bilal",
   name: "Bilal",
-  roles: ["Requester", "Project manager", "Procurement officer", "Receiver", "Payment recorder"],
+  roles: ["Requester", "Project manager", "Procurement officer", "Payment recorder"],
 };
-const amira: Colleague = { user: "amira", name: "Amira", roles: ["Finance approver"] };
+const amira: Colleague = { user: "amira", name: "Amira", roles: ["Finance approver", "Receiver"] };
 
 test.use({ actionTimeout: 10_000 });
 
@@ -53,7 +54,8 @@ const status = (page: Page, text: string) =>
   expect(page.getByRole("banner").or(page.getByRole("main")).getByText(text, { exact: true }).first()).toBeVisible();
 
 test("three people buy something, from the budget to the closed order", async ({ page: chen, browser }) => {
-  test.setTimeout(95_000);
+  test.setTimeout(150_000);
+  await waitForGoodStart(chen);
   await chen.goto("/login?returnTo=/onboarding");
   await logIn(chen, "chen");
   await chen.waitForURL("/onboarding");
@@ -93,7 +95,9 @@ test("three people buy something, from the budget to the closed order", async ({
       await chen.getByLabel("Name", { exact: true }).fill("North gate");
       await chen.getByLabel("Address").fill("Dubai Marina");
     });
-    await saveDialog(chen, "Assign people", "Save people", () => chen.getByRole("checkbox", { name: /Bilal/ }).check());
+    await saveDialog(chen, "Assign people", "Save people", async () => {
+      for (const name of [/Bilal/, /Amira/]) await chen.getByRole("checkbox", { name }).check();
+    });
     await chen.goto(at("projects/cost-categories"));
     await saveDialog(chen, "Add category", "Add category", () =>
       chen.getByLabel("Name", { exact: true }).fill("Electrical"),
@@ -192,17 +196,20 @@ test("three people buy something, from the budget to the closed order", async ({
     await buyer.goto(order);
   });
 
+  let invoice = "";
   await test.step("a part arrives, and an invoice for everything does not match", async () => {
-    await buyer.getByRole("link", { name: "Record delivery" }).click();
-    await buyer.getByLabel("Accepted (m)").fill("80");
-    await buyer.getByLabel("Refused (m)").fill("20");
-    await buyer.getByLabel("Why was it refused?").fill("Broken");
-    await button(buyer, "Save and check").click();
-    await saveDialog(buyer, "Confirm delivery", "Confirm delivery");
-    await status(buyer, "Confirmed");
-    await buyer.getByRole("link", { name: /^PO-/ }).click();
-    await status(buyer, "Partly delivered");
+    await finance.goto(buyer.url());
+    await finance.getByRole("link", { name: "Record delivery" }).click();
+    await finance.getByLabel("Accepted (m)").fill("80");
+    await finance.getByLabel("Refused (m)").fill("20");
+    await finance.getByLabel("Why was it refused?").fill("Broken");
+    await button(finance, "Save and check").click();
+    await saveDialog(finance, "Confirm delivery", "Confirm delivery");
+    await status(finance, "Confirmed");
+    await finance.getByRole("link", { name: /^PO-/ }).click();
+    await status(finance, "Partly delivered");
 
+    await buyer.reload();
     await buyer.getByRole("link", { name: "Enter invoice" }).click();
     await buyer.getByLabel("Supplier's invoice number").fill("INV-1");
     await buyer.getByLabel("Invoice date").fill(dayFromNow(0));
@@ -213,17 +220,26 @@ test("three people buy something, from the budget to the closed order", async ({
     await button(buyer, "Save and check").click();
     await status(buyer, "Does not match");
     await expect(buyer.getByText(/That is 20 m too much, AED 960.00 before VAT/)).toBeVisible();
+
+    invoice = buyer.url();
+    const files = buyer.getByRole("list", { name: "Files" });
+    await buyer.getByLabel("Add files").setInputFiles([
+      { name: "invoice.png", mimeType: "image/png", buffer: await buyer.screenshot() },
+      { name: "fake.pdf", mimeType: "application/pdf", buffer: Buffer.from("This is only text.") },
+    ]);
+    await expect(files.getByText(/The content is not what its name says/)).toBeVisible({ timeout: 20_000 });
+    const download = buyer.waitForEvent("download");
+    await files.getByRole("button", { name: "Download invoice.png" }).click({ timeout: 20_000 });
+    expect((await download).suggestedFilename()).toBe("invoice.png");
     await expectNoSidewaysScroll(buyer);
   });
 
   await test.step("the rest arrives, so the same invoice matches and is authorized", async () => {
-    const invoice = buyer.url();
-    await buyer.getByRole("link", { name: /^PO-/ }).click();
-    await buyer.getByRole("link", { name: "Record delivery" }).click();
-    await expect(buyer.getByLabel("Accepted (m)")).toHaveValue("20");
-    await button(buyer, "Save and check").click();
-    await saveDialog(buyer, "Confirm delivery", "Confirm delivery");
-    await buyer.goto(invoice);
+    await finance.getByRole("link", { name: "Record delivery" }).click();
+    await expect(finance.getByLabel("Accepted (m)")).toHaveValue("20");
+    await button(finance, "Save and check").click();
+    await saveDialog(finance, "Confirm delivery", "Confirm delivery");
+    await buyer.reload();
     await expect(async () => {
       await button(buyer, /^Check (again|invoice)$/).click({ timeout: 1000 });
       await status(buyer, "Matches");
@@ -254,10 +270,11 @@ test("three people buy something, from the budget to the closed order", async ({
   });
 
   await test.step("everyone can follow what happened", async () => {
-    await buyer.getByLabel("Your comment").fill("Thank you, all done.");
-    await button(buyer, "Add comment").click();
-    await expect(buyer.getByRole("list", { name: "Comments" })).toContainText("Thank you, all done.");
-    const history = buyer.getByRole("list", { name: "History" });
+    await finance.goto(buyer.url());
+    await finance.getByLabel("Your comment").fill("Thank you, all done.");
+    await button(finance, "Add comment").click();
+    await expect(finance.getByRole("list", { name: "Comments" })).toContainText("Thank you, all done.");
+    const history = finance.getByRole("list", { name: "History" });
     await expect(history).toContainText("Order closed");
     await expect(history).toContainText("Delivery confirmed");
 

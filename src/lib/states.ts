@@ -51,7 +51,7 @@ export const RECEIPT_STATES: Record<Schema<"ReceiptState">, Status> = {
 
 export const INVOICE_STATES: Record<Schema<"InvoiceState">, Status> = {
   DRAFT: { label: "Not checked", tone: "neutral" },
-  MATCH_PENDING: { label: "Check again", tone: "active" },
+  MATCH_PENDING: { label: "Needs a new check", tone: "active" },
   MATCHED: { label: "Matches", tone: "active" },
   EXCEPTION: { label: "Does not match", tone: "problem" },
   AUTHORIZED: { label: "Authorized", tone: "active" },
@@ -64,6 +64,13 @@ export const INVOICE_STATES: Record<Schema<"InvoiceState">, Status> = {
 export const PAYMENT_STATES: Record<Schema<"PaymentState">, Status> = {
   RECORDED: { label: "Recorded", tone: "done" },
   REVERSED: { label: "Reversed", tone: "problem" },
+};
+
+export const FILE_STATES: Record<Schema<"AttachmentState">, Status> = {
+  PENDING_UPLOAD: { label: "Not sent yet", tone: "neutral" },
+  QUARANTINED: { label: "Being checked", tone: "active" },
+  CLEAN: { label: "Checked", tone: "done" },
+  REJECTED: { label: "Refused", tone: "problem" },
 };
 
 export const stateOptions = (states: Record<string, Status>) =>

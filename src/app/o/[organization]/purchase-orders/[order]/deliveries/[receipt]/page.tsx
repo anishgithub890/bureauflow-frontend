@@ -8,6 +8,7 @@ import { StatusBadge } from "@/components/status-badge";
 import { DeliveryActions } from "@/features/deliveries/delivery-actions";
 import { deliveryName } from "@/features/deliveries/delivery-section";
 import { orderName } from "@/features/orders/order-row";
+import { FilesSection } from "@/features/files/files-section";
 import { formatDate, formatTime } from "@/lib/dates";
 import { documentPath } from "@/lib/documents";
 import { formatQuantity } from "@/lib/quantity";
@@ -77,6 +78,13 @@ export default async function DeliveryPage({ params }: Props) {
           }))}
         />
       </PageSection>
+      <FilesSection
+        organizationId={id}
+        type="GOODS_RECEIPT"
+        id={receiptId}
+        intro="The delivery note, and photos of refused goods."
+        canAdd={canReceive}
+      />
     </Page>
   );
 }

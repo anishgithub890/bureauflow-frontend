@@ -1,4 +1,5 @@
 import "server-only";
+import { TOO_MANY_REQUESTS } from "@/lib/too-many-requests";
 
 /** The session has ended: the user must log in again. */
 export class Unauthenticated extends Error {
@@ -20,4 +21,11 @@ export class ApiFailure extends Error {
 /** Does not exist, or this user may not see it. The API does not say which. */
 export class NotVisible extends Error {
   override name = "NotVisible";
+}
+
+/** The user made more requests in one minute than the API allows. */
+export class TooManyRequests extends ApiFailure {
+  override name = "TooManyRequests";
+  /** The only part of an error that Next.js passes on to the error page */
+  readonly digest = TOO_MANY_REQUESTS;
 }

@@ -16,14 +16,15 @@ const wasRefused = (error: unknown): error is ApiProblem =>
 type LastAttempt = Readonly<{ key: string; content: string }>;
 
 /**
- * Saves a change, then reloads the data of the current page.
+ * Saves a change, then reloads the data of the current page. If `onSaved` returns an address, it goes there
+ * instead: loading a page that the user leaves would only cost time and requests.
  *
  * `save` also gets an idempotency key. Sending the same thing again after a lost connection uses the same key,
  * so the API does it only once.
  */
 export function useSave<Input, Result>(
   save: (input: Input, idempotencyKey: string) => Promise<Result>,
-  onSaved?: (result: Result) => void,
+  onSaved?: (result: Result) => string | void,
 ) {
   const router = useRouter();
   const lastAttempt = useRef<LastAttempt | null>(null);
@@ -47,8 +48,9 @@ export function useSave<Input, Result>(
     onSuccess: (result) => {
       lastAttempt.current = null;
       isOutOfDate.current = false;
-      router.refresh();
-      onSaved?.(result);
+      const nextPage = onSaved?.(result);
+      if (nextPage) router.push(nextPage);
+      else router.refresh();
     },
     onError: (error) => {
       if (!wasRefused(error)) return;

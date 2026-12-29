@@ -1,5 +1,5 @@
 import { describe, expect, test, vi } from "vitest";
-import { ApiFailure, NotVisible, Unauthenticated } from "@/server/api-errors";
+import { ApiFailure, NotVisible, TooManyRequests, Unauthenticated } from "@/server/api-errors";
 import { createServerApi } from "@/server/server-api";
 
 const setup = (answer: () => Response | Promise<Response>) => {
@@ -23,6 +23,7 @@ describe("server API", () => {
   test.each([
     [401, Unauthenticated],
     [503, ApiFailure],
+    [429, TooManyRequests],
   ])("turns status %i into the right error", async (status, expected) => {
     const { api } = setup(() => Response.json({ code: "x" }, { status }));
     await expect(api.loadMe()).rejects.toThrow(expected);

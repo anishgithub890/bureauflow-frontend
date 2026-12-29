@@ -1,7 +1,6 @@
 "use client";
 
 import { zodResolver } from "@hookform/resolvers/zod";
-import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { useForm, useWatch, type UseFormReturn } from "react-hook-form";
 import { FormField, TextAreaField } from "@/components/form-field";
@@ -69,7 +68,6 @@ type Props = Readonly<{
 
 /** Records what arrived. Nothing counts until the delivery is confirmed on the next page. */
 export function DeliveryForm({ organizationId, orderPath, order, day, receipt }: Props) {
-  const router = useRouter();
   // What was on screen when the form opened. A newer version would hide someone else's change.
   const [original] = useState(receipt);
   const [lines] = useState(() => openLines(order.lines, receipt));
@@ -86,7 +84,7 @@ export function DeliveryForm({ organizationId, orderPath, order, day, receipt }:
       const body = { version: original.version, ...bodyOf(values) };
       return dataOf(browserApi().PATCH("/receipts/{id}", { params, body }));
     },
-    ({ id }) => router.push(`${orderPath}/deliveries/${id}`),
+    ({ id }) => `${orderPath}/deliveries/${id}`,
   );
   const nothingEntered = errors.lines?.message ?? errors.lines?.root?.message;
   return (

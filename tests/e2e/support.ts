@@ -76,3 +76,14 @@ export function watchErrors(page: Page): string[] {
   });
   return errors;
 }
+
+const MINUTE = 60_000;
+const GOOD_START = 38_000;
+
+/**
+ * The API allows each person 300 requests per clock minute, and a long test is much faster than people.
+ * Starting late in a minute spreads its requests over two.
+ */
+export async function waitForGoodStart(page: Page) {
+  await page.waitForTimeout((GOOD_START - (Date.now() % MINUTE) + MINUTE) % MINUTE);
+}

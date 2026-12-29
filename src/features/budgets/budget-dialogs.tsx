@@ -1,7 +1,6 @@
 "use client";
 
 import { zodResolver } from "@hookform/resolvers/zod";
-import { useRouter } from "next/navigation";
 import { useForm } from "react-hook-form";
 import { z } from "zod";
 import { ActionDialog, ConfirmForm, DialogForm } from "@/components/action-dialog";
@@ -34,7 +33,6 @@ function BudgetForm({
   categories,
   onSaved,
 }: AddProps & Readonly<{ onSaved: () => void }>) {
-  const router = useRouter();
   const form = useForm({ resolver: zodResolver(budgetInput), defaultValues: { projectId: "", categoryId: "" } });
   const { errors } = form.formState;
   const creation = useSave(
@@ -44,7 +42,7 @@ function BudgetForm({
     },
     ({ id }) => {
       onSaved();
-      router.push(`${path}/${id}`);
+      return `${path}/${id}`;
     },
   );
   return (

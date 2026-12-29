@@ -65,11 +65,21 @@ const ACTIONS: Record<string, string> = {
 
 export const nameOfAction = (action: string): string => ACTIONS[action] ?? "Something was changed";
 
+/** Why a file was refused, in a few words. The file itself says what to do. */
+const FILE_PROBLEMS: Record<string, string> = {
+  MISSING: "it did not arrive",
+  WRONG_TYPE: "its content is not what its name says",
+  TOO_LARGE: "it is too large",
+  MALWARE: "it contains a virus",
+  UNSCANNABLE: "it could not be checked",
+} satisfies Record<Schema<"AttachmentRejection">, string>;
+
 type Entry = Pick<Schema<"TimelineEntry">, "action" | "step" | "decision" | "reason" | "file_name">;
 
 /** One line of a document's history. */
 export function describeEntry({ action, step, decision, reason, file_name: file }: Entry): string {
   const decided = decision === "APPROVED" ? "Approved" : "Rejected";
   const what = decision ? `${decided}${step ? ` at step “${step}”` : ""}` : nameOfAction(action);
-  return [what, file, reason && `“${reason}”`].filter(Boolean).join(": ");
+  const why = action === "attachment.reject" ? FILE_PROBLEMS[reason ?? ""] : reason && `“${reason}”`;
+  return [what, file, why].filter(Boolean).join(": ");
 }

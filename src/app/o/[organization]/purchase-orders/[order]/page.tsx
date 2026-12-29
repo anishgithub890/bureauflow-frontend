@@ -14,6 +14,7 @@ import { InvoiceSection } from "@/features/invoices/invoice-section";
 import { OrderActions } from "@/features/orders/order-actions";
 import { OrderProgress } from "@/features/orders/order-progress";
 import { orderName } from "@/features/orders/order-row";
+import { FilesSection } from "@/features/files/files-section";
 import { formatDate, formatTime } from "@/lib/dates";
 import { documentPath } from "@/lib/documents";
 import { canBeInvoiced, orderNextStep, orderStage } from "@/lib/next-step";
@@ -128,6 +129,13 @@ export default async function OrderPage({ params }: PageProps<"/o/[organization]
           <ApprovalHistory tasks={order.approvals} />
         </PageSection>
       )}
+      <FilesSection
+        organizationId={id}
+        type="PURCHASE_ORDER"
+        id={orderId}
+        intro="For example the supplier's confirmation."
+        canAdd={canManage}
+      />
       <DocumentActivity organizationId={id} kind="purchase-orders" id={orderId} />
     </Page>
   );

@@ -1,6 +1,6 @@
 import "server-only";
 import type { components } from "@/generated/api";
-import { ApiFailure, NotVisible, Unauthenticated } from "./api-errors";
+import { ApiFailure, NotVisible, TooManyRequests, Unauthenticated } from "./api-errors";
 
 const HIDDEN = [400, 403, 404];
 
@@ -17,6 +17,7 @@ export function bodyOf<T>(path: string, { data, error, response }: Answer<T>): T
   if (response.status === 401) throw new Unauthenticated();
   const message = `GET ${path} answered ${response.status}`;
   if (HIDDEN.includes(response.status)) throw new NotVisible(message);
+  if (response.status === 429) throw new TooManyRequests(message);
   throw new ApiFailure(message, { code: (error as Problem | undefined)?.code });
 }
 
