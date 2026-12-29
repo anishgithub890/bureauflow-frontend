@@ -69,6 +69,8 @@ The browser sends a file straight to the file storage with a short-lived link fr
 docker build --tag bureauflow-web .
 ```
 
+To publish a version, push a tag such as `v0.1.0`. GitHub builds the image, scans it for known security problems and puts it in the registry as `ghcr.io/<owner>/bureauflow-frontend/web`. The summary of the "release" run shows the finished `WEB_IMAGE=...` line for the backend's `.env.production`.
+
 The image listens on port 3000 as a user without special rights and holds no settings or secrets. It reads these when it starts, and stops with a clear message if one is missing or unsafe:
 
 | Variable                                              | Value                                                                             |
