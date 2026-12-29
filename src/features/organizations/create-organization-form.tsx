@@ -4,20 +4,16 @@ import { zodResolver } from "@hookform/resolvers/zod";
 import { useMutation } from "@tanstack/react-query";
 import { useForm } from "react-hook-form";
 import { FormField } from "@/components/form-field";
-import { Alert, AlertDescription } from "@/components/ui/alert";
+import { ProblemAlert } from "@/components/problem-alert";
 import { Button } from "@/components/ui/button";
-import { ApiProblem, browserApi, describeError } from "@/lib/browser-api";
+import { ApiProblem, browserApi, dataOf } from "@/lib/browser-api";
 import { goTo } from "@/lib/go-to";
 import { organizationPath } from "@/lib/sections";
 import { organizationInput, suggestSlug, type OrganizationInput } from "./organization-input";
 
 const isTaken = (error: unknown) => error instanceof ApiProblem && error.problem.code === "duplicate";
 
-async function createOrganization(body: OrganizationInput) {
-  const { data, error } = await browserApi().POST("/organizations", { body });
-  if (error) throw new ApiProblem(error);
-  return data.data;
-}
+const createOrganization = (body: OrganizationInput) => dataOf(browserApi().POST("/organizations", { body }));
 
 export function CreateOrganizationForm() {
   const form = useForm<OrganizationInput>({
@@ -45,11 +41,7 @@ export function CreateOrganizationForm() {
 
   return (
     <form noValidate className="grid gap-6" onSubmit={form.handleSubmit((values) => creation.mutate(values))}>
-      {creation.isError && !isTaken(creation.error) && (
-        <Alert variant="destructive">
-          <AlertDescription>{describeError(creation.error)}</AlertDescription>
-        </Alert>
-      )}
+      <ProblemAlert error={isTaken(creation.error) ? null : creation.error} />
       <FormField id="name" label="Company name" autoComplete="organization" error={errors.name?.message} {...name} />
       <FormField
         id="slug"

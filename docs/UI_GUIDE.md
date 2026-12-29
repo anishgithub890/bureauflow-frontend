@@ -4,17 +4,24 @@ One place for each decision, so that every screen looks and works the same.
 
 ## Where things live
 
-| Need                                  | Use                                                      | Location                           |
-| ------------------------------------- | -------------------------------------------------------- | ---------------------------------- |
-| Color, font, corner radius            | A token, such as `bg-primary` or `text-muted-foreground` | `src/app/globals.css`              |
-| Button, input, menu, dialog, alert    | shadcn/ui component                                      | `src/components/ui`                |
-| Page inside an organization           | `Page` (title, explanation, actions)                     | `src/components/page.tsx`          |
-| Page with one task, such as login     | `CenteredPage`                                           | `src/components/centered-page.tsx` |
-| Text field with label, help and error | `FormField`                                              | `src/components/form-field.tsx`    |
-| List whose rows open pages            | `LinkList`, `LinkRow`                                    | `src/components/link-list.tsx`     |
-| Login, register and password pages    | Keycloak theme                                           | `keycloak-theme`                   |
-| Section name, description, address    | `SECTIONS`, `organizationPath`                           | `src/lib/sections.ts`              |
-| Error text for the user               | `describeError`                                          | `src/lib/browser-api.ts`           |
+| Need                                              | Use                                                      | Location                            |
+| ------------------------------------------------- | -------------------------------------------------------- | ----------------------------------- |
+| Color, font, corner radius                        | A token, such as `bg-primary` or `text-muted-foreground` | `src/app/globals.css`               |
+| Button, input, menu, dialog, alert                | shadcn/ui component                                      | `src/components/ui`                 |
+| Page inside an organization                       | `Page` (title, explanation, actions)                     | `src/components/page.tsx`           |
+| Page with one task, such as login                 | `CenteredPage`                                           | `src/components/centered-page.tsx`  |
+| Text field with label, help and error             | `FormField`                                              | `src/components/form-field.tsx`     |
+| List whose rows open pages                        | `LinkList`, `LinkRow`                                    | `src/components/link-list.tsx`      |
+| Part of a page with a heading                     | `PageSection`                                            | `src/components/page.tsx`           |
+| List row, empty list, page links                  | `ListRow`, `EmptyState`, `ListPages`                     | `src/components/list.tsx`           |
+| Button that opens a form or asks for confirmation | `ActionDialog` with `DialogForm`                         | `src/components/action-dialog.tsx`  |
+| Checkboxes                                        | `CheckboxGroup`, `Checkbox`                              | `src/components/checkbox-group.tsx` |
+| Reason why a change failed                        | `ProblemAlert`                                           | `src/components/problem-alert.tsx`  |
+| Saving a change and reloading the page's data     | `useSave` with `dataOf`                                  | `src/lib`                           |
+| Role names and rules                              | `ROLES`, `describeRoles`, `roleSelection`                | `src/lib/roles.ts`                  |
+| Login, register and password pages                | Keycloak theme                                           | `keycloak-theme`                    |
+| Section name, description, address                | `SECTIONS`, `organizationPath`                           | `src/lib/sections.ts`               |
+| Error text for the user                           | `describeError`                                          | `src/lib/browser-api.ts`            |
 
 To change the look of the whole app, edit the tokens in `globals.css` and run `pnpm generate`, which also updates the Keycloak login pages. Add a component with `pnpm dlx shadcn add <name>`.
 
@@ -46,4 +53,5 @@ To change the look of the whole app, edit the tokens in `globals.css` and run `p
 1. Write the test in `tests/`.
 2. Put the page in `src/app/o/[organization]/<section>/page.tsx`. It checks access with `requireOrganization` and `requireSection`, and stays short.
 3. Put forms, tables and rules in `src/features/<feature>`.
-4. Read on the server with `createServerApi`; change data in the browser with `browserApi()` and TanStack Query.
+4. Read on the server with `loadForPage`; change data in the browser with `useSave` and `browserApi()`. `src/features/projects/add-project.tsx` is a short example.
+5. Show buttons that manage people or projects only if `canAdminister` says so. The API still checks every change.

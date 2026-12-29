@@ -3,17 +3,16 @@ import { redirect } from "next/navigation";
 import { CenteredPage } from "@/components/centered-page";
 import { Button } from "@/components/ui/button";
 import { LoginNotice } from "@/features/login/login-notice";
+import { firstValue } from "@/lib/first-value";
 import { isLoggedIn } from "@/server/page-access";
 import { safeReturnTo } from "@/server/request-safety";
 
 export const metadata: Metadata = { title: "Log in" };
 
-const single = (value: string | string[] | undefined) => (Array.isArray(value) ? value[0] : value);
-
 export default async function LoginPage({ searchParams }: PageProps<"/login">) {
   const query = await searchParams;
-  const returnTo = safeReturnTo(single(query.returnTo));
-  const notice = single(query.notice);
+  const returnTo = safeReturnTo(firstValue(query.returnTo));
+  const notice = firstValue(query.notice);
   if (!notice && (await isLoggedIn())) redirect(returnTo);
 
   return (

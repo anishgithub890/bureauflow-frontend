@@ -12,16 +12,9 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import { goTo } from "@/lib/go-to";
+import { logOut } from "@/lib/log-out";
 
 export type ShellUser = Readonly<{ name: string; email: string }>;
-
-/** Ends the session and returns the login page to show, with the right message. */
-async function logOut(): Promise<string> {
-  const response = await fetch("/api/auth/logout", { method: "POST" });
-  if (!response.ok) throw new Error(`Logout answered ${response.status}`);
-  const { result } = (await response.json()) as { result: "complete" | "local-only" };
-  return `/login?notice=${result === "complete" ? "logged_out" : "logged_out_partly"}`;
-}
 
 export function UserMenu({ user }: Readonly<{ user: ShellUser }>) {
   const [hasFailed, setHasFailed] = useState(false);

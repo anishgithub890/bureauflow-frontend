@@ -36,6 +36,16 @@ export function browserApi() {
   return (shared ??= createBrowserApi());
 }
 
+/** Returns the data of an answer, or throws the problem the API reported. */
+export async function dataOf<T>(answer: Promise<{ data?: { data: T }; error?: Problem }>): Promise<T> {
+  const { data, error } = await answer;
+  if (!data) throw error ? new ApiProblem(error) : new Error("The API sent an empty answer");
+  return data.data;
+}
+
+/** Request parameters that say which organization a request is about. */
+export const inOrganization = (id: string) => ({ header: { "X-Organization-Id": id } });
+
 const MESSAGES: Record<string, string> = {
   temporarily_unavailable: "The service is not available right now. Please try again in a moment.",
   rate_limited: "Too many requests. Please wait a minute and try again.",
@@ -46,6 +56,8 @@ const MESSAGES: Record<string, string> = {
 /** A sentence for the user, with a reference that support can look up. */
 export function describeError(error: unknown): string {
   if (!(error instanceof ApiProblem)) return "There was a problem with the connection. Check it and try again.";
-  const { code, detail, title, trace_id: reference } = error.problem;
-  return `${MESSAGES[code] ?? detail ?? title} (Reference: ${reference})`;
+  const { code, detail, title, errors = [], trace_id: reference } = error.problem;
+  const refused = errors.map(({ field, message }) => `${field} ${message}`).join("; ");
+  const text = refused ? `Check what you entered: ${refused}.` : (MESSAGES[code] ?? detail ?? title);
+  return `${text} (Reference: ${reference})`;
 }

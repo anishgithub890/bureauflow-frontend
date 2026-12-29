@@ -9,3 +9,8 @@ export class Unauthenticated extends Error {
 export class ApiFailure extends Error {
   override name = "ApiFailure";
 }
+
+/** Does not exist, or this user may not see it. The API does not say which. */
+export class NotVisible extends Error {
+  override name = "NotVisible";
+}
