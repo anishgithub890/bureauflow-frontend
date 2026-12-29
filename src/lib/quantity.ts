@@ -15,5 +15,8 @@ export function toThousandths(quantity: string): number {
 
 export const fromThousandths = (value: number): string => String(value / 1000);
 
-/** "100.000" becomes "100". */
+/** "100.000" becomes "100", ready for a text field. */
+export const plainQuantity = (quantity: string): string => fromThousandths(toThousandths(quantity));
+
+/** "1250.500" becomes "1,250.5". */
 export const formatQuantity = (quantity: string): string => format.format(quantity as `${number}`);

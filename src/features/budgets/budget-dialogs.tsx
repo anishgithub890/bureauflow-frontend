@@ -5,7 +5,8 @@ import { useRouter } from "next/navigation";
 import { useForm } from "react-hook-form";
 import { z } from "zod";
 import { ActionDialog, ConfirmForm, DialogForm } from "@/components/action-dialog";
-import { FormField, SelectField, TextAreaField } from "@/components/form-field";
+import { SelectField, TextAreaField } from "@/components/form-field";
+import { NumberField } from "@/components/price-fields";
 import { ReasonDialog } from "@/components/reason-dialog";
 import { RowButton } from "@/components/row-button";
 import { Button } from "@/components/ui/button";
@@ -118,14 +119,7 @@ function AdjustmentForm({ organizationId, budgetId, onSaved }: BudgetProps & Rea
         ]}
         {...form.register("direction")}
       />
-      <FormField
-        id="amount"
-        label="Amount (AED)"
-        inputMode="decimal"
-        autoComplete="off"
-        error={errors.amount?.message}
-        {...form.register("amount")}
-      />
+      <NumberField id="amount" label="Amount (AED)" error={errors.amount?.message} {...form.register("amount")} />
       <TextAreaField id="reason" label="Reason" error={errors.reason?.message} {...form.register("reason")} />
     </DialogForm>
   );

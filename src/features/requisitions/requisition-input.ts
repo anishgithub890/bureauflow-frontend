@@ -1,7 +1,8 @@
 import { z } from "zod";
 import type { Schema } from "@/lib/api-types";
 import { amount, choice, date, percent, quantity, requiredText } from "@/lib/form-values";
-import { formatPercent, toDecimal } from "@/lib/money";
+import { plainPercent, toDecimal } from "@/lib/money";
+import { plainQuantity } from "@/lib/quantity";
 
 const MOST_LINES = 200;
 const USUAL_VAT = "5";
@@ -28,10 +29,6 @@ export type RequisitionFields = z.input<typeof requisitionInput>;
 export type RequisitionValues = z.output<typeof requisitionInput>;
 
 export const EMPTY_LINE = { description: "", quantity: "", unit: "", unitPrice: "", taxRate: USUAL_VAT };
-
-/** Removes needless zeros: "100.000" is shown as "100" in a field. */
-export const plainQuantity = (value: string): string => (value.includes(".") ? value.replace(/\.?0+$/, "") : value);
-export const plainPercent = (basisPoints: number): string => formatPercent(basisPoints).slice(0, -1);
 
 export function fieldsOf(requisition?: Schema<"Requisition">): RequisitionFields {
   const lines = requisition?.lines.map((line) => ({

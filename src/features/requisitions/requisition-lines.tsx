@@ -1,6 +1,7 @@
 import { useFieldArray, useWatch, type UseFormReturn } from "react-hook-form";
 import { FormField } from "@/components/form-field";
 import { LineGroup } from "@/components/line-group";
+import { NumberField, PriceFields } from "@/components/price-fields";
 import { addTotals, LineTotal, TotalsSummary, typedTotals } from "@/components/totals";
 import { Button } from "@/components/ui/button";
 import { EMPTY_LINE, type RequisitionFields, type RequisitionValues } from "./requisition-input";
@@ -29,11 +30,9 @@ export function RequisitionLines({ form }: Props) {
                 error={errors?.description?.message}
                 {...form.register(`lines.${index}.description`)}
               />
-              <FormField
+              <NumberField
                 id={`${id}-quantity`}
                 label="Quantity"
-                inputMode="decimal"
-                autoComplete="off"
                 error={errors?.quantity?.message}
                 {...form.register(`lines.${index}.quantity`)}
               />
@@ -44,21 +43,12 @@ export function RequisitionLines({ form }: Props) {
                 error={errors?.unit?.message}
                 {...form.register(`lines.${index}.unit`)}
               />
-              <FormField
-                id={`${id}-price`}
-                label="Unit price (AED)"
-                inputMode="decimal"
-                autoComplete="off"
-                error={errors?.unitPrice?.message}
-                {...form.register(`lines.${index}.unitPrice`)}
-              />
-              <FormField
-                id={`${id}-tax`}
-                label="VAT (%)"
-                inputMode="decimal"
-                autoComplete="off"
-                error={errors?.taxRate?.message}
-                {...form.register(`lines.${index}.taxRate`)}
+              <PriceFields
+                id={id}
+                price={form.register(`lines.${index}.unitPrice`)}
+                priceError={errors?.unitPrice?.message}
+                taxRate={form.register(`lines.${index}.taxRate`)}
+                taxRateError={errors?.taxRate?.message}
               />
             </div>
             <LineTotal totals={totals[index] ?? null} />

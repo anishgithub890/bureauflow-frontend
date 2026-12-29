@@ -1,7 +1,6 @@
 import { toThousandths } from "./quantity";
 
 // Amounts are whole fils. Everything here works on digits, so no amount is ever rounded by accident.
-const FILS_PER_DIRHAM = 100;
 const PLAIN = /^\d{1,14}(\.\d{1,2})?$/;
 const GROUPED = /^\d{1,3}(,\d{3})+(\.\d{1,2})?$/;
 const FULL_RATE = 10_000;
@@ -41,7 +40,10 @@ export function parsePercent(text: string): number | null {
   return rate <= FULL_RATE ? rate : null;
 }
 
-export const formatPercent = (basisPoints: number): string => `${basisPoints / FILS_PER_DIRHAM}%`;
+/** 525 becomes "5.25", ready for a text field. */
+export const plainPercent = (basisPoints: number): string => String(basisPoints / 100);
+
+export const formatPercent = (basisPoints: number): string => `${plainPercent(basisPoints)}%`;
 
 export type Totals = Readonly<{ net: number; tax: number; gross: number }>;
 

@@ -45,3 +45,34 @@ export async function readEmail(page: Page, address: string, containing: string)
   }).toPass({ timeout: 5000 });
   return text;
 }
+
+export const button = (page: Page, name: string | RegExp) => page.getByRole("button", { name, exact: true });
+
+type Fill = () => Promise<void>;
+
+/** Opens a dialog, fills it and sends it. */
+export async function fillDialog(page: Page, opener: string, submit: string, fill: Fill = async () => {}) {
+  const dialog = page.getByRole("dialog");
+  await open(button(page, opener), dialog);
+  await fill();
+  await dialog.getByRole("button", { name: submit, exact: true }).click();
+}
+
+/** The same, then waits until the dialog has closed, which means that the change is saved. */
+export async function saveDialog(page: Page, opener: string, submit: string, fill?: Fill) {
+  await fillDialog(page, opener, submit, fill);
+  await expect(page.getByRole("dialog")).toBeHidden();
+}
+
+export async function expectNoSidewaysScroll(page: Page) {
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
+}
+
+/** Collects what the browser complains about, for example a blocked request. */
+export function watchErrors(page: Page): string[] {
+  const errors: string[] = [];
+  page.on("console", (message) => {
+    if (message.type() === "error") errors.push(message.text());
+  });
+  return errors;
+}

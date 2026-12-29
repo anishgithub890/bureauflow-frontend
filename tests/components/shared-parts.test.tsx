@@ -95,7 +95,9 @@ test("a table has a name, headings, rows and totals", () => {
   const table = screen.getByRole("table", { name: "Lines" });
   expect(within(table).getByRole("columnheader", { name: "Total" })).toBeVisible();
   expect(within(table).getByRole("cell", { name: "Cable" })).toBeVisible();
-  expect(within(table).getByRole("rowheader", { name: "Total" })).toBeVisible();
+  // Totals stay outside the part that scrolls sideways, so that phones always show them.
+  expect(within(table).queryByText("AED 5.00", { selector: "dd" })).toBeNull();
+  expect(screen.getByText("AED 5.00", { selector: "dd" })).toBeVisible();
 });
 
 test("details leave out what is not known", () => {

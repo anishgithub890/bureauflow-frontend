@@ -1,28 +1,20 @@
-import { expect, test, type Page } from "@playwright/test";
-import { createOrganization, logIn, open, readEmail } from "./support";
-
-const button = (page: Page, name: string) => page.getByRole("button", { name, exact: true });
-
-/** Opens a dialog, fills it and sends it. The dialog closes when the change is saved. */
-async function fillDialog(page: Page, opener: string, submit: string, fill: () => Promise<void>) {
-  const dialog = page.getByRole("dialog");
-  await open(button(page, opener), dialog);
-  await fill();
-  await dialog.getByRole("button", { name: submit }).click();
-}
-
-async function expectNoSidewaysScroll(page: Page) {
-  expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
-}
+import { expect, test } from "@playwright/test";
+import {
+  button,
+  createOrganization,
+  expectNoSidewaysScroll,
+  fillDialog,
+  logIn,
+  open,
+  readEmail,
+  watchErrors,
+} from "./support";
 
 test("invite a colleague, set up a project for them, then remove them @phone", async ({ page, browser }, {
   project,
 }) => {
   test.setTimeout(45_000);
-  const errors: string[] = [];
-  page.on("console", (message) => {
-    if (message.type() === "error") errors.push(message.text());
-  });
+  const errors = watchErrors(page);
   const dialog = page.getByRole("dialog");
   await page.goto("/login?returnTo=/onboarding");
   await logIn(page, "chen");

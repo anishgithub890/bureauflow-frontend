@@ -29,13 +29,20 @@ export function FilterForm({ path, search, filters = [] }: Props) {
     >
       {search && (
         <div className="col-span-2 sm:w-64">
-          <FormField id="q" name="q" type="search" label={search.label} maxLength={100} defaultValue={search.value} />
+          <FormField
+            id="filter-q"
+            name="q"
+            type="search"
+            label={search.label}
+            maxLength={100}
+            defaultValue={search.value}
+          />
         </div>
       )}
       {filters.map(({ name, label, value, options, isRequired }) => (
         <div key={name} className="sm:w-48">
           <SelectField
-            id={name}
+            id={`filter-${name}`}
             name={name}
             label={label}
             placeholder={isRequired ? undefined : "All"}

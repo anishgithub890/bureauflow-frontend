@@ -1,17 +1,24 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { Details } from "@/components/details";
+import { LinkList } from "@/components/link-list";
 import { Page, PageSection } from "@/components/page";
 import { PriceLines } from "@/components/price-lines";
+import { NextStep, PurchaseProgress } from "@/components/purchase-progress";
 import { StatusBadge } from "@/components/status-badge";
 import { Button } from "@/components/ui/button";
 import { ApprovalHistory } from "@/features/approvals/approval-history";
 import { DecisionPanel } from "@/features/approvals/decision-panel";
+import { CreateOrder } from "@/features/orders/order-actions";
+import { OrderRow } from "@/features/orders/order-row";
+import { QuotationSection } from "@/features/quotations/quotation-section";
 import { CancelRequisition, SubmitRequisition } from "@/features/requisitions/requisition-actions";
 import type { Schema } from "@/lib/api-types";
 import { formatDate, formatTime } from "@/lib/dates";
+import { requisitionNextStep, requisitionStage } from "@/lib/next-step";
 import { organizationPath, SECTIONS } from "@/lib/sections";
 import { REQUISITION_STATES } from "@/lib/states";
+import { loadBuying } from "@/server/buying";
 import { loadNames } from "@/server/names";
 import { loadForPage, requireMe, requireOrganization } from "@/server/page-access";
 
@@ -51,6 +58,17 @@ export default async function RequisitionPage({ params }: Props) {
     loadNames(id),
   ]);
   const path = organizationPath(slug, "requisitions");
+  const isOwner = requisition.requester.id === me.id;
+  const { quotations, order, canBuy, canReadQuotations } = await loadBuying(id, requisition);
+  const selected = quotations.find((quotation) => quotation.state === "SELECTED");
+  const canCreateOrder = canBuy && !order && requisition.state === "APPROVED";
+  const nextStep = requisitionNextStep(requisition.state, {
+    isOwner,
+    canBuy,
+    finishedQuotations: quotations.filter(({ state }) => state !== "DRAFT").length,
+    hasSelection: Boolean(selected),
+    hasOrder: Boolean(order),
+  });
   const sites = requisition.site_id ? await loadForPage((api) => api.listSites(id, requisition.project_id)) : [];
   return (
     <Page
@@ -58,9 +76,20 @@ export default async function RequisitionPage({ params }: Props) {
       intro={<StatusBadge {...REQUISITION_STATES[requisition.state]} />}
       back={{ href: path, label: SECTIONS.requisitions.label }}
       actions={
-        requisition.requester.id === me.id && <OwnerActions organizationId={id} path={path} requisition={requisition} />
+        <>
+          {isOwner && !order && <OwnerActions organizationId={id} path={path} requisition={requisition} />}
+          {canCreateOrder && selected && (
+            <CreateOrder
+              organizationId={id}
+              quotationId={selected.id}
+              path={organizationPath(slug, "purchase-orders")}
+            />
+          )}
+        </>
       }
     >
+      <PurchaseProgress stage={requisitionStage(requisition.state)} />
+      <NextStep>{nextStep}</NextStep>
       <DecisionPanel organizationId={id} ownUserId={me.id} tasks={requisition.approvals} />
       <Details
         items={[
@@ -76,6 +105,21 @@ export default async function RequisitionPage({ params }: Props) {
       <PageSection title="What to buy" intro="Estimated prices.">
         <PriceLines caption="Requested lines" lines={requisition.lines} totals={requisition} />
       </PageSection>
+      {order && (
+        <PageSection title="Order">
+          <LinkList>
+            <OrderRow slug={slug} order={order} projectName={names.projectOf(order.project_id)} />
+          </LinkList>
+        </PageSection>
+      )}
+      {canReadQuotations && (
+        <QuotationSection
+          path={`${path}/${requisitionId}/quotations`}
+          requestedLines={requisition.lines}
+          quotations={quotations}
+          canAdd={canCreateOrder}
+        />
+      )}
       {requisition.approvals.length > 0 && (
         <PageSection title="Approval">
           <ApprovalHistory tasks={requisition.approvals} />
