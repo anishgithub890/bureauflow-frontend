@@ -1,0 +1,83 @@
+@import "tailwindcss";
+@import "@fontsource-variable/public-sans";
+
+/* Cool paper, ink and petrol. One light theme for now. */
+:root {
+  color-scheme: light;
+  --radius: 0.375rem;
+  --background: oklch(0.975 0.004 190);
+  --foreground: oklch(0.25 0.025 215);
+  --card: oklch(1 0 0);
+  --card-foreground: var(--foreground);
+  --popover: var(--card);
+  --popover-foreground: var(--foreground);
+  --primary: oklch(0.42 0.075 200);
+  --primary-foreground: oklch(0.985 0.005 190);
+  --secondary: oklch(0.94 0.01 195);
+  --secondary-foreground: var(--foreground);
+  --muted: oklch(0.945 0.008 195);
+  --muted-foreground: oklch(0.48 0.025 210);
+  --accent: oklch(0.945 0.015 195);
+  --accent-foreground: var(--foreground);
+  --destructive: oklch(0.5 0.18 27);
+  --border: oklch(0.885 0.012 200);
+  --input: oklch(0.66 0.02 205);
+  --ring: oklch(0.55 0.09 200);
+  --sidebar: oklch(0.29 0.045 205);
+  --sidebar-foreground: oklch(0.98 0.005 190);
+  --sidebar-muted: oklch(0.84 0.02 195);
+  --sidebar-accent: oklch(0.38 0.055 203);
+  --sidebar-ring: oklch(0.8 0.09 195);
+}
+
+@theme inline {
+  --font-sans: "Public Sans Variable", ui-sans-serif, system-ui, sans-serif;
+  --radius-sm: calc(var(--radius) - 2px);
+  --radius-md: var(--radius);
+  --radius-lg: calc(var(--radius) + 2px);
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-card: var(--card);
+  --color-card-foreground: var(--card-foreground);
+  --color-popover: var(--popover);
+  --color-popover-foreground: var(--popover-foreground);
+  --color-primary: var(--primary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-secondary: var(--secondary);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-muted: var(--muted);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-accent: var(--accent);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-destructive: var(--destructive);
+  --color-border: var(--border);
+  --color-input: var(--input);
+  --color-ring: var(--ring);
+  --color-sidebar: var(--sidebar);
+  --color-sidebar-foreground: var(--sidebar-foreground);
+  --color-sidebar-muted: var(--sidebar-muted);
+  --color-sidebar-accent: var(--sidebar-accent);
+  --color-sidebar-ring: var(--sidebar-ring);
+}
+
+@layer base {
+  * {
+    @apply border-border;
+  }
+
+  body {
+    @apply bg-background font-sans text-foreground antialiased;
+  }
+
+  h1,
+  h2 {
+    @apply text-balance;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  * {
+    animation-duration: 0.01ms !important;
+    transition-duration: 0.01ms !important;
+  }
+}

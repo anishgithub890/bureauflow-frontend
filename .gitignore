@@ -1,0 +1,21 @@
+# Secrets: never commit. Only the placeholder file .env.example is allowed.
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+*.p12
+*.pfx
+secrets/
+
+node_modules/
+.next/
+out/
+coverage/
+test-results/
+playwright-report/
+*.tsbuildinfo
+next-env.d.ts
+.DS_Store
+npm-debug.log*
+.pnpm-debug.log*

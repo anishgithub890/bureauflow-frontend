@@ -1,0 +1,780 @@
+openapi: 3.0.3
+info:
+  title: BureauFlow API
+  version: 0.1.0
+  description: |
+    Exact contract for slices 2 and 3 (identity, tenancy, projects, budgets, requisitions, approvals).
+    Later slices add their paths before they are built.
+
+    - Money is an integer number of fils. Quantities are decimal strings.
+    - Tenant endpoints need `X-Organization-Id`. It selects among the caller's verified memberships and grants nothing.
+    - A resource the caller may not see returns 404.
+    - Lists are newest first; pass `next_cursor` back as `cursor`.
+servers:
+  - url: http://localhost:8080/api/v1
+security:
+  - bearer: []
+tags:
+  - name: identity
+  - name: organization
+  - name: project
+  - name: budget
+  - name: requisition
+  - name: approval
+
+paths:
+  /me:
+    get:
+      tags: [identity]
+      operationId: getMe
+      summary: Current user and their active organizations
+      responses:
+        '200': { description: OK, content: { application/json: { schema: { $ref: '#/components/schemas/MeResponse' } } } }
+        default: { $ref: '#/components/responses/Problem' }
+
+  /organizations:
+    post:
+      tags: [organization]
+      operationId: createOrganization
+      summary: Create an organization with the caller as its first tenant admin
+      requestBody: { required: true, content: { application/json: { schema: { $ref: '#/components/schemas/OrganizationCreate' } } } }
+      responses:
+        '201': { description: Created, content: { application/json: { schema: { $ref: '#/components/schemas/OrganizationResponse' } } } }
+        default: { $ref: '#/components/responses/Problem' }
+
+  /roles:
+    parameters: [{ $ref: '#/components/parameters/OrganizationId' }]
+    get:
+      tags: [organization]
+      operationId: listRoles
+      summary: "List the fixed roles"
+      responses:
+        '200': { description: OK, content: { application/json: { schema: { $ref: '#/components/schemas/RoleListResponse' } } } }
+        default: { $ref: '#/components/responses/Problem' }
+
+  /members:
+    parameters: [{ $ref: '#/components/parameters/OrganizationId' }]
+    get:
+      tags: [organization]
+      operationId: listMembers
+      summary: "List members and their roles"
+      parameters: [{ $ref: '#/components/parameters/Cursor' }, { $ref: '#/components/parameters/Limit' }]
+      responses:
+        '200': { description: OK, content: { application/json: { schema: { $ref: '#/components/schemas/MemberListResponse' } } } }
+        default: { $ref: '#/components/responses/Problem' }
+
+  /members/{id}/roles:
+    parameters: [{ $ref: '#/components/parameters/OrganizationId' }, { $ref: '#/components/parameters/Id' }]
+    put:
+      tags: [organization]
+      operationId: setMemberRoles
+      summary: Replace a member's roles
+      description: Callers cannot change their own roles, remove the last admin, or create a blocked role combination.
+      requestBody: { required: true, content: { application/json: { schema: { $ref: '#/components/schemas/MemberRolesUpdate' } } } }
+      responses:
+        '200': { description: OK, content: { application/json: { schema: { $ref: '#/components/schemas/MemberResponse' } } } }
+        default: { $ref: '#/components/responses/Problem' }
+
+  /members/{id}/revoke:
+    parameters: [{ $ref: '#/components/parameters/OrganizationId' }, { $ref: '#/components/parameters/Id' }]
+    post:
+      tags: [organization]
+      operationId: revokeMember
+      summary: "Revoke a membership immediately"
+      responses:
+        '200': { description: OK, content: { application/json: { schema: { $ref: '#/components/schemas/MemberResponse' } } } }
+        default: { $ref: '#/components/responses/Problem' }
+
+  /invitations:
+    parameters: [{ $ref: '#/components/parameters/OrganizationId' }]
+    post:
+      tags: [organization]
+      operationId: createInvitation
+      summary: Invite an email address
+      description: The token is sent by email only and never returned here.
+      requestBody: { required: true, content: { application/json: { schema: { $ref: '#/components/schemas/InvitationCreate' } } } }
+      responses:
+        '201': { description: Created, content: { application/json: { schema: { $ref: '#/components/schemas/InvitationResponse' } } } }
+        default: { $ref: '#/components/responses/Problem' }
+
+  /invitations/accept:
+    post:
+      tags: [organization]
+      operationId: acceptInvitation
+      summary: Accept an invitation
+      description: The caller's verified email must match. Unknown, expired, used and mismatched tokens all return the same 404.
+      requestBody: { required: true, content: { application/json: { schema: { $ref: '#/components/schemas/InvitationAccept' } } } }
+      responses:
+        '200': { description: OK, content: { application/json: { schema: { $ref: '#/components/schemas/OrganizationResponse' } } } }
+        default: { $ref: '#/components/responses/Problem' }
+
+  /projects:
+    parameters: [{ $ref: '#/components/parameters/OrganizationId' }]
+    get:
+      tags: [project]
+      operationId: listProjects
+      summary: "List visible projects"
+      parameters: [{ $ref: '#/components/parameters/Cursor' }, { $ref: '#/components/parameters/Limit' }]
+      responses:
+        '200': { description: OK, content: { application/json: { schema: { $ref: '#/components/schemas/ProjectListResponse' } } } }
+        default: { $ref: '#/components/responses/Problem' }
+    post:
+      tags: [project]
+      operationId: createProject
+      summary: "Create a project"
+      requestBody: { required: true, content: { application/json: { schema: { $ref: '#/components/schemas/ProjectCreate' } } } }
+      responses:
+        '201': { description: Created, content: { application/json: { schema: { $ref: '#/components/schemas/ProjectResponse' } } } }
+        default: { $ref: '#/components/responses/Problem' }
+
+  /projects/{id}/members:
+    parameters: [{ $ref: '#/components/parameters/OrganizationId' }, { $ref: '#/components/parameters/Id' }]
+    put:
+      tags: [project]
+      operationId: setProjectMembers
+      summary: Replace the members assigned to a project
+      requestBody: { required: true, content: { application/json: { schema: { $ref: '#/components/schemas/ProjectMembersUpdate' } } } }
+      responses:
+        '200': { description: OK, content: { application/json: { schema: { $ref: '#/components/schemas/ProjectResponse' } } } }
+        default: { $ref: '#/components/responses/Problem' }
+
+  /sites:
+    parameters: [{ $ref: '#/components/parameters/OrganizationId' }]
+    get:
+      tags: [project]
+      operationId: listSites
+      summary: "List a project's sites"
+      parameters:
+        - { name: project_id, in: query, required: true, schema: { type: string, format: uuid } }
+      responses:
+        '200': { description: OK, content: { application/json: { schema: { $ref: '#/components/schemas/SiteListResponse' } } } }
+        default: { $ref: '#/components/responses/Problem' }
+    post:
+      tags: [project]
+      operationId: createSite
+      summary: "Add a site to a project"
+      requestBody: { required: true, content: { application/json: { schema: { $ref: '#/components/schemas/SiteCreate' } } } }
+      responses:
+        '201': { description: Created, content: { application/json: { schema: { $ref: '#/components/schemas/SiteResponse' } } } }
+        default: { $ref: '#/components/responses/Problem' }
+
+  /cost-categories:
+    parameters: [{ $ref: '#/components/parameters/OrganizationId' }]
+    get:
+      tags: [project]
+      operationId: listCostCategories
+      summary: "List cost categories"
+      responses:
+        '200': { description: OK, content: { application/json: { schema: { $ref: '#/components/schemas/CostCategoryListResponse' } } } }
+        default: { $ref: '#/components/responses/Problem' }
+    post:
+      tags: [project]
+      operationId: createCostCategory
+      summary: "Create a cost category"
+      requestBody: { required: true, content: { application/json: { schema: { $ref: '#/components/schemas/CostCategoryCreate' } } } }
+      responses:
+        '201': { description: Created, content: { application/json: { schema: { $ref: '#/components/schemas/CostCategoryResponse' } } } }
+        default: { $ref: '#/components/responses/Problem' }
+
+  /budgets:
+    parameters: [{ $ref: '#/components/parameters/OrganizationId' }]
+    get:
+      tags: [budget]
+      operationId: listBudgets
+      summary: "List budgets with balances"
+      parameters:
+        - { name: project_id, in: query, schema: { type: string, format: uuid } }
+        - { $ref: '#/components/parameters/Cursor' }
+        - { $ref: '#/components/parameters/Limit' }
+      responses:
+        '200': { description: OK, content: { application/json: { schema: { $ref: '#/components/schemas/BudgetListResponse' } } } }
+        default: { $ref: '#/components/responses/Problem' }
+    post:
+      tags: [budget]
+      operationId: createBudget
+      summary: Create an empty budget
+      description: It starts at zero. Money is added by an approved adjustment.
+      requestBody: { required: true, content: { application/json: { schema: { $ref: '#/components/schemas/BudgetCreate' } } } }
+      responses:
+        '201': { description: Created, content: { application/json: { schema: { $ref: '#/components/schemas/BudgetResponse' } } } }
+        default: { $ref: '#/components/responses/Problem' }
+
+  /budgets/{id}/movements:
+    parameters: [{ $ref: '#/components/parameters/OrganizationId' }, { $ref: '#/components/parameters/Id' }]
+    get:
+      tags: [budget]
+      operationId: listBudgetMovements
+      summary: "List a budget's ledger entries"
+      parameters: [{ $ref: '#/components/parameters/Cursor' }, { $ref: '#/components/parameters/Limit' }]
+      responses:
+        '200': { description: OK, content: { application/json: { schema: { $ref: '#/components/schemas/BudgetMovementListResponse' } } } }
+        default: { $ref: '#/components/responses/Problem' }
+
+  /budgets/{id}/adjustments:
+    parameters: [{ $ref: '#/components/parameters/OrganizationId' }, { $ref: '#/components/parameters/Id' }]
+    get:
+      tags: [budget]
+      operationId: listBudgetAdjustments
+      summary: "List a budget's adjustments"
+      parameters: [{ $ref: '#/components/parameters/Cursor' }, { $ref: '#/components/parameters/Limit' }]
+      responses:
+        '200': { description: OK, content: { application/json: { schema: { $ref: '#/components/schemas/BudgetAdjustmentListResponse' } } } }
+        default: { $ref: '#/components/responses/Problem' }
+    post:
+      tags: [budget]
+      operationId: proposeBudgetAdjustment
+      summary: Propose an increase or decrease
+      parameters: [{ $ref: '#/components/parameters/IdempotencyKey' }]
+      requestBody: { required: true, content: { application/json: { schema: { $ref: '#/components/schemas/BudgetAdjustmentCreate' } } } }
+      responses:
+        '201': { description: Created, content: { application/json: { schema: { $ref: '#/components/schemas/BudgetAdjustmentResponse' } } } }
+        default: { $ref: '#/components/responses/Problem' }
+
+  /budget-adjustments/{id}/approve:
+    parameters: [{ $ref: '#/components/parameters/OrganizationId' }, { $ref: '#/components/parameters/Id' }]
+    post:
+      tags: [budget]
+      operationId: approveBudgetAdjustment
+      summary: Approve an adjustment proposed by someone else
+      parameters: [{ $ref: '#/components/parameters/IdempotencyKey' }]
+      responses:
+        '200': { description: OK, content: { application/json: { schema: { $ref: '#/components/schemas/BudgetAdjustmentResponse' } } } }
+        default: { $ref: '#/components/responses/Problem' }
+
+  /budget-adjustments/{id}/reject:
+    parameters: [{ $ref: '#/components/parameters/OrganizationId' }, { $ref: '#/components/parameters/Id' }]
+    post:
+      tags: [budget]
+      operationId: rejectBudgetAdjustment
+      summary: "Reject an adjustment"
+      parameters: [{ $ref: '#/components/parameters/IdempotencyKey' }]
+      requestBody: { required: true, content: { application/json: { schema: { $ref: '#/components/schemas/ReasonRequired' } } } }
+      responses:
+        '200': { description: OK, content: { application/json: { schema: { $ref: '#/components/schemas/BudgetAdjustmentResponse' } } } }
+        default: { $ref: '#/components/responses/Problem' }
+
+  /requisitions:
+    parameters: [{ $ref: '#/components/parameters/OrganizationId' }]
+    get:
+      tags: [requisition]
+      operationId: listRequisitions
+      summary: "List visible requisitions"
+      parameters:
+        - { name: state, in: query, schema: { $ref: '#/components/schemas/RequisitionState' } }
+        - { name: project_id, in: query, schema: { type: string, format: uuid } }
+        - { $ref: '#/components/parameters/Cursor' }
+        - { $ref: '#/components/parameters/Limit' }
+      responses:
+        '200': { description: OK, content: { application/json: { schema: { $ref: '#/components/schemas/RequisitionListResponse' } } } }
+        default: { $ref: '#/components/responses/Problem' }
+    post:
+      tags: [requisition]
+      operationId: createRequisition
+      summary: Save a draft
+      requestBody: { required: true, content: { application/json: { schema: { $ref: '#/components/schemas/RequisitionInput' } } } }
+      responses:
+        '201': { description: Created, content: { application/json: { schema: { $ref: '#/components/schemas/RequisitionResponse' } } } }
+        default: { $ref: '#/components/responses/Problem' }
+
+  /requisitions/{id}:
+    parameters: [{ $ref: '#/components/parameters/OrganizationId' }, { $ref: '#/components/parameters/Id' }]
+    get:
+      tags: [requisition]
+      operationId: getRequisition
+      summary: "Get a requisition with lines and approvals"
+      responses:
+        '200': { description: OK, content: { application/json: { schema: { $ref: '#/components/schemas/RequisitionResponse' } } } }
+        default: { $ref: '#/components/responses/Problem' }
+    patch:
+      tags: [requisition]
+      operationId: updateRequisition
+      summary: Edit a draft
+      description: Owner only, in DRAFT only. If `lines` is sent it replaces every line.
+      requestBody: { required: true, content: { application/json: { schema: { $ref: '#/components/schemas/RequisitionPatch' } } } }
+      responses:
+        '200': { description: OK, content: { application/json: { schema: { $ref: '#/components/schemas/RequisitionResponse' } } } }
+        default: { $ref: '#/components/responses/Problem' }
+
+  /requisitions/{id}/submit:
+    parameters: [{ $ref: '#/components/parameters/OrganizationId' }, { $ref: '#/components/parameters/Id' }]
+    post:
+      tags: [requisition]
+      operationId: submitRequisition
+      summary: Reserve budget and start approval
+      parameters: [{ $ref: '#/components/parameters/IdempotencyKey' }]
+      requestBody: { required: true, content: { application/json: { schema: { $ref: '#/components/schemas/VersionRequired' } } } }
+      responses:
+        '200': { description: OK, content: { application/json: { schema: { $ref: '#/components/schemas/RequisitionResponse' } } } }
+        '422':
+          description: Business rule failed
+          content:
+            application/problem+json:
+              schema: { $ref: '#/components/schemas/Problem' }
+              example:
+                type: about:blank
+                title: Budget exceeded
+                status: 422
+                code: budget_exceeded
+                detail: This request exceeds the available budget by AED 3,000.00.
+                shortfall_minor: 300000
+                trace_id: 4bf92f3577b34da6a3ce929d0e0e4736
+        default: { $ref: '#/components/responses/Problem' }
+
+  /requisitions/{id}/cancel:
+    parameters: [{ $ref: '#/components/parameters/OrganizationId' }, { $ref: '#/components/parameters/Id' }]
+    post:
+      tags: [requisition]
+      operationId: cancelRequisition
+      summary: "Cancel and release any reservation"
+      parameters: [{ $ref: '#/components/parameters/IdempotencyKey' }]
+      requestBody: { required: true, content: { application/json: { schema: { $ref: '#/components/schemas/ReasonRequired' } } } }
+      responses:
+        '200': { description: OK, content: { application/json: { schema: { $ref: '#/components/schemas/RequisitionResponse' } } } }
+        default: { $ref: '#/components/responses/Problem' }
+
+  /workflows:
+    parameters: [{ $ref: '#/components/parameters/OrganizationId' }]
+    get:
+      tags: [approval]
+      operationId: listWorkflows
+      summary: Current published policy for each document type
+      responses:
+        '200': { description: OK, content: { application/json: { schema: { $ref: '#/components/schemas/WorkflowListResponse' } } } }
+        default: { $ref: '#/components/responses/Problem' }
+
+  /workflows/{id}/versions:
+    parameters: [{ $ref: '#/components/parameters/OrganizationId' }, { $ref: '#/components/parameters/Id' }]
+    post:
+      tags: [approval]
+      operationId: publishWorkflowVersion
+      summary: Publish a new policy version
+      description: Applies to later submissions only. Every role must hold `approval.decide`.
+      requestBody: { required: true, content: { application/json: { schema: { $ref: '#/components/schemas/WorkflowVersionCreate' } } } }
+      responses:
+        '201': { description: Created, content: { application/json: { schema: { $ref: '#/components/schemas/WorkflowResponse' } } } }
+        default: { $ref: '#/components/responses/Problem' }
+
+  /approval-tasks:
+    parameters: [{ $ref: '#/components/parameters/OrganizationId' }]
+    get:
+      tags: [approval]
+      operationId: listApprovalTasks
+      summary: The caller's approval inbox
+      parameters:
+        - { name: state, in: query, schema: { $ref: '#/components/schemas/ApprovalTaskState' } }
+        - { $ref: '#/components/parameters/Cursor' }
+        - { $ref: '#/components/parameters/Limit' }
+      responses:
+        '200': { description: OK, content: { application/json: { schema: { $ref: '#/components/schemas/ApprovalTaskListResponse' } } } }
+        default: { $ref: '#/components/responses/Problem' }
+
+  /approval-tasks/{id}/approve:
+    parameters: [{ $ref: '#/components/parameters/OrganizationId' }, { $ref: '#/components/parameters/Id' }]
+    post:
+      tags: [approval]
+      operationId: approveTask
+      summary: "Approve a task"
+      parameters: [{ $ref: '#/components/parameters/IdempotencyKey' }]
+      requestBody: { required: false, content: { application/json: { schema: { $ref: '#/components/schemas/ReasonOptional' } } } }
+      responses:
+        '200': { description: OK, content: { application/json: { schema: { $ref: '#/components/schemas/ApprovalTaskResponse' } } } }
+        default: { $ref: '#/components/responses/Problem' }
+
+  /approval-tasks/{id}/reject:
+    parameters: [{ $ref: '#/components/parameters/OrganizationId' }, { $ref: '#/components/parameters/Id' }]
+    post:
+      tags: [approval]
+      operationId: rejectTask
+      summary: "Reject a task and release the reservation"
+      parameters: [{ $ref: '#/components/parameters/IdempotencyKey' }]
+      requestBody: { required: true, content: { application/json: { schema: { $ref: '#/components/schemas/ReasonRequired' } } } }
+      responses:
+        '200': { description: OK, content: { application/json: { schema: { $ref: '#/components/schemas/ApprovalTaskResponse' } } } }
+        default: { $ref: '#/components/responses/Problem' }
+
+  /approval-tasks/{id}/refresh-candidates:
+    parameters: [{ $ref: '#/components/parameters/OrganizationId' }, { $ref: '#/components/parameters/Id' }]
+    post:
+      tags: [approval]
+      operationId: refreshTaskCandidates
+      summary: Rebuild the eligible approvers of a pending task (tenant admin)
+      responses:
+        '200': { description: OK, content: { application/json: { schema: { $ref: '#/components/schemas/ApprovalTaskResponse' } } } }
+        default: { $ref: '#/components/responses/Problem' }
+
+  /audit-logs:
+    parameters: [{ $ref: '#/components/parameters/OrganizationId' }]
+    get:
+      tags: [organization]
+      operationId: listAuditLogs
+      summary: "List audit entries"
+      parameters:
+        - { name: entity_id, in: query, schema: { type: string, format: uuid } }
+        - { $ref: '#/components/parameters/Cursor' }
+        - { $ref: '#/components/parameters/Limit' }
+      responses:
+        '200': { description: OK, content: { application/json: { schema: { $ref: '#/components/schemas/AuditLogListResponse' } } } }
+        default: { $ref: '#/components/responses/Problem' }
+
+components:
+  securitySchemes:
+    bearer: { type: http, scheme: bearer, bearerFormat: JWT }
+
+  parameters:
+    OrganizationId: { name: X-Organization-Id, in: header, required: true, schema: { type: string, format: uuid } }
+    Id: { name: id, in: path, required: true, schema: { type: string, format: uuid } }
+    IdempotencyKey: { name: Idempotency-Key, in: header, required: true, schema: { type: string, minLength: 8, maxLength: 200 } }
+    Cursor: { name: cursor, in: query, schema: { type: string, maxLength: 500 } }
+    Limit: { name: limit, in: query, schema: { type: integer, minimum: 1, maximum: 100, default: 25 } }
+
+  responses:
+    Problem:
+      description: Error (RFC 9457)
+      content: { application/problem+json: { schema: { $ref: '#/components/schemas/Problem' } } }
+
+  schemas:
+    Problem:
+      type: object
+      required: [type, title, status, code, trace_id]
+      properties:
+        type: { type: string }
+        title: { type: string }
+        status: { type: integer }
+        code: { type: string, description: Stable machine-readable code; see LLD section 8 }
+        detail: { type: string }
+        trace_id: { type: string }
+        shortfall_minor: { $ref: '#/components/schemas/Money' }
+        available_minor: { $ref: '#/components/schemas/Money' }
+        errors:
+          type: array
+          items:
+            type: object
+            required: [field, message]
+            properties: { field: { type: string, example: 'lines[0].quantity' }, message: { type: string } }
+
+    Money: { type: integer, format: int64, minimum: 0, maximum: 9007199254740991, description: Fils, example: 5000 }
+    SignedMoney: { type: integer, format: int64, minimum: -9007199254740991, maximum: 9007199254740991, description: Fils }
+    Currency: { type: string, enum: [AED] }
+    Quantity: { type: string, pattern: '^\d{1,11}(\.\d{1,3})?$', example: '100.000' }
+    PageMeta:
+      type: object
+      properties: { next_cursor: { type: string, nullable: true } }
+    ReasonRequired:
+      type: object
+      required: [reason]
+      properties: { reason: { type: string, minLength: 1, maxLength: 1000 } }
+    ReasonOptional:
+      type: object
+      properties: { reason: { type: string, maxLength: 1000 } }
+    VersionRequired:
+      type: object
+      required: [version]
+      properties: { version: { type: integer, minimum: 1 } }
+    UserRef:
+      type: object
+      required: [id, display_name]
+      properties: { id: { type: string, format: uuid }, display_name: { type: string } }
+    RoleKey:
+      type: string
+      enum: [tenant_admin, requester, project_manager, procurement_officer, receiver, finance_approver, payment_recorder, auditor]
+
+    Me:
+      type: object
+      required: [id, email, display_name, organizations]
+      properties:
+        id: { type: string, format: uuid }
+        email: { type: string }
+        display_name: { type: string }
+        organizations: { type: array, items: { $ref: '#/components/schemas/Organization' } }
+    MeResponse: { type: object, required: [data], properties: { data: { $ref: '#/components/schemas/Me' } } }
+
+    Organization:
+      type: object
+      required: [id, name, slug]
+      properties: { id: { type: string, format: uuid }, name: { type: string }, slug: { type: string } }
+    OrganizationCreate:
+      type: object
+      required: [name, slug]
+      properties:
+        name: { type: string, minLength: 1, maxLength: 200 }
+        slug: { type: string, minLength: 3, maxLength: 63, pattern: '^[a-z0-9](-?[a-z0-9])+$' }
+    OrganizationResponse: { type: object, required: [data], properties: { data: { $ref: '#/components/schemas/Organization' } } }
+
+    Role:
+      type: object
+      required: [id, key]
+      properties: { id: { type: string, format: uuid }, key: { $ref: '#/components/schemas/RoleKey' } }
+    RoleListResponse: { type: object, required: [data], properties: { data: { type: array, items: { $ref: '#/components/schemas/Role' } } } }
+    Member:
+      type: object
+      required: [id, user, email, status, roles]
+      properties:
+        id: { type: string, format: uuid }
+        user: { $ref: '#/components/schemas/UserRef' }
+        email: { type: string }
+        status: { type: string, enum: [ACTIVE, REVOKED] }
+        roles: { type: array, items: { $ref: '#/components/schemas/RoleKey' } }
+    MemberRolesUpdate:
+      type: object
+      required: [roles]
+      properties: { roles: { type: array, minItems: 1, uniqueItems: true, items: { $ref: '#/components/schemas/RoleKey' } } }
+    MemberResponse: { type: object, required: [data], properties: { data: { $ref: '#/components/schemas/Member' } } }
+    MemberListResponse: { type: object, required: [data, meta], properties: { data: { type: array, items: { $ref: '#/components/schemas/Member' } }, meta: { $ref: '#/components/schemas/PageMeta' } } }
+
+    InvitationCreate:
+      type: object
+      required: [email, roles]
+      properties:
+        email: { type: string, format: email }
+        roles: { type: array, minItems: 1, uniqueItems: true, items: { $ref: '#/components/schemas/RoleKey' } }
+    Invitation:
+      type: object
+      required: [id, email, roles, expires_at]
+      properties:
+        id: { type: string, format: uuid }
+        email: { type: string }
+        roles: { type: array, items: { $ref: '#/components/schemas/RoleKey' } }
+        expires_at: { type: string, format: date-time }
+    InvitationResponse: { type: object, required: [data], properties: { data: { $ref: '#/components/schemas/Invitation' } } }
+    InvitationAccept:
+      type: object
+      required: [token]
+      properties: { token: { type: string, minLength: 20, maxLength: 200 } }
+
+    Project:
+      type: object
+      required: [id, code, name, status]
+      properties:
+        id: { type: string, format: uuid }
+        code: { type: string }
+        name: { type: string }
+        status: { type: string, enum: [ACTIVE, ARCHIVED] }
+        member_ids: { type: array, items: { type: string, format: uuid } }
+    ProjectCreate:
+      type: object
+      required: [code, name]
+      properties:
+        code: { type: string, pattern: '^[A-Z0-9][A-Z0-9-]{0,29}$' }
+        name: { type: string, minLength: 1, maxLength: 200 }
+    ProjectMembersUpdate:
+      type: object
+      required: [member_ids]
+      properties: { member_ids: { type: array, uniqueItems: true, items: { type: string, format: uuid } } }
+    ProjectResponse: { type: object, required: [data], properties: { data: { $ref: '#/components/schemas/Project' } } }
+    ProjectListResponse: { type: object, required: [data, meta], properties: { data: { type: array, items: { $ref: '#/components/schemas/Project' } }, meta: { $ref: '#/components/schemas/PageMeta' } } }
+
+    Site:
+      type: object
+      required: [id, project_id, name]
+      properties: { id: { type: string, format: uuid }, project_id: { type: string, format: uuid }, name: { type: string }, address: { type: string } }
+    SiteCreate:
+      type: object
+      required: [project_id, name]
+      properties: { project_id: { type: string, format: uuid }, name: { type: string, minLength: 1, maxLength: 200 }, address: { type: string, maxLength: 500 } }
+    SiteResponse: { type: object, required: [data], properties: { data: { $ref: '#/components/schemas/Site' } } }
+    SiteListResponse: { type: object, required: [data], properties: { data: { type: array, items: { $ref: '#/components/schemas/Site' } } } }
+
+    CostCategory:
+      type: object
+      required: [id, name, is_active]
+      properties: { id: { type: string, format: uuid }, name: { type: string }, is_active: { type: boolean } }
+    CostCategoryCreate:
+      type: object
+      required: [name]
+      properties: { name: { type: string, minLength: 1, maxLength: 100 } }
+    CostCategoryResponse: { type: object, required: [data], properties: { data: { $ref: '#/components/schemas/CostCategory' } } }
+    CostCategoryListResponse: { type: object, required: [data], properties: { data: { type: array, items: { $ref: '#/components/schemas/CostCategory' } } } }
+
+    Budget:
+      type: object
+      required: [id, project_id, cost_category_id, currency, allocated_minor, reserved_minor, committed_minor, spent_minor, available_minor]
+      properties:
+        id: { type: string, format: uuid }
+        project_id: { type: string, format: uuid }
+        cost_category_id: { type: string, format: uuid }
+        currency: { $ref: '#/components/schemas/Currency' }
+        allocated_minor: { $ref: '#/components/schemas/Money' }
+        reserved_minor: { $ref: '#/components/schemas/Money' }
+        committed_minor: { $ref: '#/components/schemas/Money' }
+        spent_minor: { $ref: '#/components/schemas/Money' }
+        available_minor: { $ref: '#/components/schemas/Money' }
+    BudgetCreate:
+      type: object
+      required: [project_id, cost_category_id]
+      properties: { project_id: { type: string, format: uuid }, cost_category_id: { type: string, format: uuid } }
+    BudgetResponse: { type: object, required: [data], properties: { data: { $ref: '#/components/schemas/Budget' } } }
+    BudgetListResponse: { type: object, required: [data, meta], properties: { data: { type: array, items: { $ref: '#/components/schemas/Budget' } }, meta: { $ref: '#/components/schemas/PageMeta' } } }
+
+    BudgetAdjustment:
+      type: object
+      required: [id, budget_id, amount_minor, reason, state, proposed_by, created_at]
+      properties:
+        id: { type: string, format: uuid }
+        budget_id: { type: string, format: uuid }
+        amount_minor: { $ref: '#/components/schemas/SignedMoney' }
+        reason: { type: string }
+        state: { type: string, enum: [PENDING, APPROVED, REJECTED] }
+        proposed_by: { $ref: '#/components/schemas/UserRef' }
+        decided_by: { $ref: '#/components/schemas/UserRef' }
+        decision_reason: { type: string }
+        created_at: { type: string, format: date-time }
+    BudgetAdjustmentCreate:
+      type: object
+      required: [amount_minor, reason]
+      properties:
+        amount_minor: { $ref: '#/components/schemas/SignedMoney' }
+        reason: { type: string, minLength: 1, maxLength: 1000 }
+    BudgetAdjustmentResponse: { type: object, required: [data], properties: { data: { $ref: '#/components/schemas/BudgetAdjustment' } } }
+    BudgetAdjustmentListResponse: { type: object, required: [data, meta], properties: { data: { type: array, items: { $ref: '#/components/schemas/BudgetAdjustment' } }, meta: { $ref: '#/components/schemas/PageMeta' } } }
+
+    BudgetMovement:
+      type: object
+      required: [id, movement_type, source_type, source_id, allocated_delta, reserved_delta, committed_delta, spent_delta, actor, created_at]
+      properties:
+        id: { type: string, format: uuid }
+        movement_type: { type: string, enum: [ALLOCATE, RESERVE, RELEASE_RESERVATION, COMMIT, RELEASE_COMMITMENT, RECOGNIZE] }
+        source_type: { type: string, enum: [ADJUSTMENT, REQUISITION, QUOTE_SELECTION, PURCHASE_ORDER, SHORT_CLOSE, INVOICE] }
+        source_id: { type: string, format: uuid }
+        allocated_delta: { $ref: '#/components/schemas/SignedMoney' }
+        reserved_delta: { $ref: '#/components/schemas/SignedMoney' }
+        committed_delta: { $ref: '#/components/schemas/SignedMoney' }
+        spent_delta: { $ref: '#/components/schemas/SignedMoney' }
+        actor: { $ref: '#/components/schemas/UserRef' }
+        created_at: { type: string, format: date-time }
+    BudgetMovementListResponse: { type: object, required: [data, meta], properties: { data: { type: array, items: { $ref: '#/components/schemas/BudgetMovement' } }, meta: { $ref: '#/components/schemas/PageMeta' } } }
+
+    RequisitionState: { type: string, enum: [DRAFT, IN_REVIEW, APPROVED, ORDERED, REJECTED, CANCELLED] }
+    RequisitionLineInput:
+      type: object
+      required: [description, unit, quantity, unit_price_minor, tax_rate_bps]
+      properties:
+        description: { type: string, minLength: 1, maxLength: 500, example: Electrical cable }
+        unit: { type: string, minLength: 1, maxLength: 20, example: m }
+        quantity: { $ref: '#/components/schemas/Quantity' }
+        unit_price_minor: { type: integer, format: int64, minimum: 1, maximum: 9007199254740991, example: 5000 }
+        tax_rate_bps: { type: integer, minimum: 0, maximum: 10000, description: Basis points; 500 is 5%, example: 500 }
+    RequisitionLine:
+      allOf:
+        - $ref: '#/components/schemas/RequisitionLineInput'
+        - type: object
+          required: [id, position, net_minor, tax_minor, gross_minor]
+          properties:
+            id: { type: string, format: uuid }
+            position: { type: integer }
+            net_minor: { $ref: '#/components/schemas/Money' }
+            tax_minor: { $ref: '#/components/schemas/Money' }
+            gross_minor: { $ref: '#/components/schemas/Money' }
+    RequisitionInput:
+      type: object
+      required: [project_id, cost_category_id, required_date, justification, lines]
+      properties:
+        project_id: { type: string, format: uuid }
+        site_id: { type: string, format: uuid }
+        cost_category_id: { type: string, format: uuid }
+        currency: { $ref: '#/components/schemas/Currency' }
+        required_date: { type: string, format: date }
+        justification: { type: string, minLength: 1, maxLength: 2000 }
+        lines: { type: array, maxItems: 200, items: { $ref: '#/components/schemas/RequisitionLineInput' } }
+    RequisitionPatch:
+      type: object
+      required: [version]
+      properties:
+        version: { type: integer, minimum: 1 }
+        project_id: { type: string, format: uuid }
+        site_id:
+          type: string
+          format: uuid
+          nullable: true
+          description: Send null to remove the site
+          x-go-type: nullable.Nullable[openapi_types.UUID] # tells null apart from absent
+          x-go-type-import: { path: github.com/oapi-codegen/nullable }
+          x-go-type-skip-optional-pointer: true
+        cost_category_id: { type: string, format: uuid }
+        required_date: { type: string, format: date }
+        justification: { type: string, minLength: 1, maxLength: 2000 }
+        lines: { type: array, maxItems: 200, items: { $ref: '#/components/schemas/RequisitionLineInput' } }
+    RequisitionSummary:
+      type: object
+      required: [id, state, project_id, cost_category_id, requester, required_date, currency, gross_minor, version, created_at]
+      properties:
+        id: { type: string, format: uuid }
+        number: { type: string, description: Present once submitted, example: PR-2027-000042 }
+        state: { $ref: '#/components/schemas/RequisitionState' }
+        project_id: { type: string, format: uuid }
+        site_id: { type: string, format: uuid }
+        cost_category_id: { type: string, format: uuid }
+        requester: { $ref: '#/components/schemas/UserRef' }
+        required_date: { type: string, format: date }
+        currency: { $ref: '#/components/schemas/Currency' }
+        gross_minor: { $ref: '#/components/schemas/Money' }
+        version: { type: integer }
+        created_at: { type: string, format: date-time }
+        submitted_at: { type: string, format: date-time }
+    Requisition:
+      allOf:
+        - $ref: '#/components/schemas/RequisitionSummary'
+        - type: object
+          required: [justification, net_minor, tax_minor, lines, approvals]
+          properties:
+            justification: { type: string }
+            net_minor: { $ref: '#/components/schemas/Money' }
+            tax_minor: { $ref: '#/components/schemas/Money' }
+            lines: { type: array, items: { $ref: '#/components/schemas/RequisitionLine' } }
+            approvals: { type: array, items: { $ref: '#/components/schemas/ApprovalTask' } }
+    RequisitionResponse: { type: object, required: [data], properties: { data: { $ref: '#/components/schemas/Requisition' } } }
+    RequisitionListResponse: { type: object, required: [data, meta], properties: { data: { type: array, items: { $ref: '#/components/schemas/RequisitionSummary' } }, meta: { $ref: '#/components/schemas/PageMeta' } } }
+
+    WorkflowStep:
+      type: object
+      required: [name, role]
+      properties: { name: { type: string, minLength: 1, maxLength: 100 }, role: { $ref: '#/components/schemas/RoleKey' } }
+    Workflow:
+      type: object
+      required: [id, subject_type, version, steps]
+      properties:
+        id: { type: string, format: uuid }
+        subject_type: { $ref: '#/components/schemas/SubjectType' }
+        version: { type: integer }
+        steps: { type: array, items: { $ref: '#/components/schemas/WorkflowStep' } }
+    WorkflowVersionCreate:
+      type: object
+      required: [steps]
+      properties: { steps: { type: array, minItems: 1, maxItems: 10, items: { $ref: '#/components/schemas/WorkflowStep' } } }
+    WorkflowResponse: { type: object, required: [data], properties: { data: { $ref: '#/components/schemas/Workflow' } } }
+    WorkflowListResponse: { type: object, required: [data], properties: { data: { type: array, items: { $ref: '#/components/schemas/Workflow' } } } }
+
+    SubjectType: { type: string, enum: [REQUISITION, PURCHASE_ORDER] }
+    ApprovalTaskState: { type: string, enum: [PENDING, APPROVED, REJECTED, CANCELLED] }
+    ApprovalTask:
+      type: object
+      required: [id, subject_type, subject_id, step_name, state, created_at]
+      properties:
+        id: { type: string, format: uuid }
+        subject_type: { $ref: '#/components/schemas/SubjectType' }
+        subject_id: { type: string, format: uuid }
+        subject_number: { type: string }
+        gross_minor: { $ref: '#/components/schemas/Money' }
+        step_name: { type: string }
+        state: { $ref: '#/components/schemas/ApprovalTaskState' }
+        candidates: { type: array, items: { $ref: '#/components/schemas/UserRef' } }
+        decided_by: { $ref: '#/components/schemas/UserRef' }
+        reason: { type: string }
+        created_at: { type: string, format: date-time }
+        decided_at: { type: string, format: date-time }
+    ApprovalTaskResponse: { type: object, required: [data], properties: { data: { $ref: '#/components/schemas/ApprovalTask' } } }
+    ApprovalTaskListResponse: { type: object, required: [data, meta], properties: { data: { type: array, items: { $ref: '#/components/schemas/ApprovalTask' } }, meta: { $ref: '#/components/schemas/PageMeta' } } }
+
+    AuditLog:
+      type: object
+      required: [id, action, entity_type, entity_id, correlation_id, created_at]
+      properties:
+        id: { type: string, format: uuid }
+        actor: { $ref: '#/components/schemas/UserRef' }
+        action: { type: string, example: requisition.submit }
+        entity_type: { type: string }
+        entity_id: { type: string, format: uuid }
+        correlation_id: { type: string }
+        before: { type: object, additionalProperties: true }
+        after: { type: object, additionalProperties: true }
+        created_at: { type: string, format: date-time }
+    AuditLogListResponse: { type: object, required: [data, meta], properties: { data: { type: array, items: { $ref: '#/components/schemas/AuditLog' } }, meta: { $ref: '#/components/schemas/PageMeta' } } }

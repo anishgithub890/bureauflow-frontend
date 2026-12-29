@@ -1,0 +1,34 @@
+import { ChevronRight } from "lucide-react";
+import Link from "next/link";
+import type { ReactNode } from "react";
+
+/** A bordered list in which every row opens a page. */
+export function LinkList({ children }: Readonly<{ children: ReactNode }>) {
+  return <ul className="divide-y rounded-lg border bg-card">{children}</ul>;
+}
+
+type RowProps = Readonly<{
+  href: string;
+  title: string;
+  description: string;
+  /** Loads a new page, so nothing of the current organization stays in memory. */
+  isFullLoad?: boolean;
+}>;
+
+export function LinkRow({ href, title, description, isFullLoad = false }: RowProps) {
+  const Anchor = isFullLoad ? "a" : Link;
+  return (
+    <li>
+      <Anchor
+        href={href}
+        className="flex min-h-14 items-center gap-3 px-4 py-3 outline-none hover:bg-accent focus-visible:ring-2 focus-visible:ring-ring"
+      >
+        <span className="grid min-w-0 gap-0.5">
+          <span className="truncate font-medium">{title}</span>{" "}
+          <span className="text-sm text-muted-foreground">{description}</span>
+        </span>
+        <ChevronRight aria-hidden className="ml-auto size-4 shrink-0 text-muted-foreground" />
+      </Anchor>
+    </li>
+  );
+}

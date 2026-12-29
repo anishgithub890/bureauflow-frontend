@@ -1,0 +1,7 @@
+api/openapi.yaml
+src/generated
+pnpm-lock.yaml
+AGENTS.md
+coverage
+playwright-report
+test-results
