@@ -78,7 +78,7 @@ export function watchErrors(page: Page): string[] {
 }
 
 const MINUTE = 60_000;
-const GOOD_START = 38_000;
+const GOOD_START = 49_000;
 
 /**
  * The API allows each person 300 requests per clock minute, and a long test is much faster than people.

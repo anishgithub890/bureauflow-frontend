@@ -1,0 +1,12 @@
+# Only what the build needs. Secrets must never reach an image, not even an unused layer.
+*
+!src/
+!package.json
+!pnpm-lock.yaml
+!pnpm-workspace.yaml
+!next.config.ts
+!tsconfig.json
+**/.env*
+**/*.pem
+**/*.key
+**/.DS_Store

@@ -32,3 +32,20 @@ jobs:
           cache: pnpm
       - run: pnpm install --frozen-lockfile
       - run: pnpm ${{ matrix.task }}
+
+  image:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7.0.1
+      - run: docker build --tag bureauflow-web .
+      - name: Start it as in production and ask for a page
+        run: |
+          docker run --detach --name web --cap-drop ALL --read-only \
+            --env APP_URL=https://app.example.test --env API_URL=http://api:8080/api/v1 \
+            --env FILES_ORIGIN=https://files.example.test --env OIDC_ISSUER=https://auth.example.test/realms/bureauflow \
+            --env OIDC_CLIENT_ID=bureauflow-web --env OIDC_CLIENT_SECRET=not-a-secret \
+            --env SESSION_REDIS_URL=redis://sessions:6379/0 bureauflow-web
+          sleep 5
+          docker exec web node -e "fetch('http://127.0.0.1:3000/login').then(r=>process.exit(r.ok?0:1),()=>process.exit(1))" ||
+            { docker logs web; exit 1; }

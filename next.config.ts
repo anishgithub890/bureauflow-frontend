@@ -11,6 +11,8 @@ const securityHeaders = [
 ];
 
 const nextConfig: NextConfig = {
+  // The Dockerfile asks for "standalone": a small server without the full node_modules.
+  output: process.env.NEXT_OUTPUT === "standalone" ? "standalone" : undefined,
   poweredByHeader: false,
   headers: async () => [{ source: "/:path*", headers: securityHeaders }],
   turbopack: {

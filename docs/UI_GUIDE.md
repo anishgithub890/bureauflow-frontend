@@ -4,26 +4,33 @@ One place for each decision, so that every screen looks and works the same.
 
 ## Where things live
 
-| Need                                              | Use                                                      | Location                            |
-| ------------------------------------------------- | -------------------------------------------------------- | ----------------------------------- |
-| Color, font, corner radius                        | A token, such as `bg-primary` or `text-muted-foreground` | `src/app/globals.css`               |
-| Button, input, menu, dialog, alert                | shadcn/ui component                                      | `src/components/ui`                 |
-| Page inside an organization                       | `Page` (title, explanation, actions)                     | `src/components/page.tsx`           |
-| Page with one task, such as login                 | `CenteredPage`                                           | `src/components/centered-page.tsx`  |
-| Text field with label, help and error             | `FormField`                                              | `src/components/form-field.tsx`     |
-| List whose rows open pages                        | `LinkList`, `LinkRow`                                    | `src/components/link-list.tsx`      |
-| Part of a page with a heading                     | `PageSection`                                            | `src/components/page.tsx`           |
-| List row, empty list, page links                  | `ListRow`, `EmptyState`, `ListPages`                     | `src/components/list.tsx`           |
-| Button that opens a form or asks for confirmation | `ActionDialog` with `DialogForm` or `ConfirmForm`        | `src/components/action-dialog.tsx`  |
-| Small button in a list row                        | `RowButton`                                              | `src/components/row-button.tsx`     |
-| Date                                              | `formatDate`                                             | `src/lib/dates.ts`                  |
-| Checkboxes                                        | `CheckboxGroup`, `Checkbox`                              | `src/components/checkbox-group.tsx` |
-| Reason why a change failed                        | `ProblemAlert`                                           | `src/components/problem-alert.tsx`  |
-| Saving a change and reloading the page's data     | `useSave` with `dataOf`                                  | `src/lib`                           |
-| Role names and rules                              | `ROLES`, `describeRoles`, `roleSelection`                | `src/lib/roles.ts`                  |
-| Login, register and password pages                | Keycloak theme                                           | `keycloak-theme`                    |
-| Section name, description, address                | `SECTIONS`, `organizationPath`                           | `src/lib/sections.ts`               |
-| Error text for the user                           | `describeError`                                          | `src/lib/browser-api.ts`            |
+| Need                                              | Use                                                        | Location                               |
+| ------------------------------------------------- | ---------------------------------------------------------- | -------------------------------------- |
+| Color, font, corner radius                        | A token, such as `bg-primary` or `text-muted-foreground`   | `src/app/globals.css`                  |
+| Button, input, menu, dialog, alert                | shadcn/ui component                                        | `src/components/ui`                    |
+| Page inside an organization                       | `Page` (title, explanation, actions)                       | `src/components/page.tsx`              |
+| Page with one task, such as login                 | `CenteredPage`                                             | `src/components/centered-page.tsx`     |
+| Text field with label, help and error             | `FormField`                                                | `src/components/form-field.tsx`        |
+| List whose rows open pages                        | `LinkList`, `LinkRow`                                      | `src/components/link-list.tsx`         |
+| Part of a page with a heading                     | `PageSection`                                              | `src/components/page.tsx`              |
+| List row, empty list, page links                  | `ListRow`, `EmptyState`, `ListPages`                       | `src/components/list.tsx`              |
+| Button that opens a form or asks for confirmation | `ActionDialog` with `DialogForm` or `ConfirmForm`          | `src/components/action-dialog.tsx`     |
+| Small button in a list row                        | `RowButton`                                                | `src/components/row-button.tsx`        |
+| Progress of a purchase, and what to do next       | `PurchaseProgress`, `NextStep` with `src/lib/next-step.ts` | `src/components/purchase-progress.tsx` |
+| Table with numbers and totals                     | `DataTable`                                                | `src/components/data-table.tsx`        |
+| Facts about one record                            | `Details`                                                  | `src/components/details.tsx`           |
+| State of a record                                 | `StatusBadge` with `src/lib/states.ts`                     | `src/components/status-badge.tsx`      |
+| Quantity, price and VAT fields                    | `NumberField`, `PriceFields`                               | `src/components/price-fields.tsx`      |
+| Files of a record                                 | `FilesSection`                                             | `src/features/files`                   |
+| Comments and history of a record                  | `Comments`, `Timeline`                                     | `src/features/activity`                |
+| Date                                              | `formatDate`                                               | `src/lib/dates.ts`                     |
+| Checkboxes                                        | `CheckboxGroup`, `Checkbox`                                | `src/components/checkbox-group.tsx`    |
+| Reason why a change failed                        | `ProblemAlert`                                             | `src/components/problem-alert.tsx`     |
+| Saving a change and reloading the page's data     | `useSave` with `dataOf`                                    | `src/lib`                              |
+| Role names and rules                              | `ROLES`, `describeRoles`, `roleSelection`                  | `src/lib/roles.ts`                     |
+| Login, register and password pages                | Keycloak theme                                             | `keycloak-theme`                       |
+| Section name, description, address                | `SECTIONS`, `organizationPath`                             | `src/lib/sections.ts`                  |
+| Error text for the user                           | `describeError`                                            | `src/lib/browser-api.ts`               |
 
 To change the look of the whole app, edit the tokens in `globals.css` and run `pnpm generate`, which also updates the Keycloak login pages. Add a component with `pnpm dlx shadcn add <name>`.
 
@@ -34,6 +41,9 @@ To change the look of the whole app, edit the tokens in `globals.css` and run `p
 - **Spacing:** the parent sets it with `gap`: 2 inside a field, 3 inside a group, 6 between fields, 8 between parts of a page.
 - **Actions:** one primary button per page or form; others use `outline` or `ghost`.
 - **Repeats:** when a pattern appears a second time, move it into `src/components`.
+
+- **Next step:** a page about one record says what to do next and who can do it. Forms start with what is already known, such as the quantity still to be delivered.
+- **After saving:** `useSave` reloads the page. If the save opens another page, return its address from `onSaved` instead of calling the router.
 
 ## Words
 
