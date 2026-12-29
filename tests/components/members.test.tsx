@@ -1,5 +1,6 @@
 import { screen, within } from "@testing-library/react";
 import { beforeEach, describe, expect, test, vi } from "vitest";
+import { InvitationList } from "@/features/members/invitation-list";
 import { InviteMember } from "@/features/members/invite-member";
 import { MemberList } from "@/features/members/member-list";
 import { answerWith, answerWithProblem, renderApp, send, sentRequest } from "../support/api-calls";
@@ -126,5 +127,37 @@ describe("InviteMember", () => {
     await user.click(screen.getByRole("checkbox", { name: "Receiver" }));
     await user.click(screen.getByRole("button", { name: "Send invitation" }));
     expect(await screen.findByRole("alert")).toHaveTextContent("email is not valid");
+  });
+});
+
+describe("InvitationList", () => {
+  const invitation = (id: string, isExpired: boolean) => ({
+    id,
+    email: `${id}@example.test`,
+    roles: ["receiver" as const],
+    invited_by: { id: "u-amira", display_name: "Amira" },
+    created_at: "2026-12-29T10:00:00Z",
+    expires_at: "2027-01-05T10:00:00Z",
+    isExpired,
+  });
+  const show = () =>
+    renderApp(
+      <InvitationList organizationId="org-1" invitations={[invitation("new", false), invitation("old", true)]} />,
+    );
+
+  test("tells who was invited, by whom and until when", () => {
+    show();
+    expect(row("New").getByText("Receiver")).toBeVisible();
+    expect(row("New").getByText("Invited by Amira. The link works until 5 January 2027.")).toBeVisible();
+    expect(row("Old").getByText("Invited by Amira. The link expired on 5 January 2027.")).toBeVisible();
+  });
+
+  test("withdraws an invitation after confirmation", async () => {
+    answerWith(invitation("new", false));
+    const user = show();
+    await user.click(screen.getByRole("button", { name: "Withdraw invitation of new@example.test" }));
+    await user.click(within(screen.getByRole("dialog")).getByRole("button", { name: "Withdraw invitation" }));
+    await vi.waitFor(() => expect(refresh).toHaveBeenCalledOnce());
+    expect(await sentRequest()).toMatchObject({ call: "POST /invitations/new/revoke", organization: "org-1" });
   });
 });

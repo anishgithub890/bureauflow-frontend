@@ -1,41 +1,39 @@
-import type { paths } from "@/generated/api";
-
 type Section = Readonly<{
   label: string;
   description: string;
-  /** A list the user can read only with the permission this section needs. */
-  probe: keyof paths;
+  /** What the user needs to open it. The names are in section 7 of the backend's LLD. */
+  permission: string;
 }>;
 
-/** The parts of the app, in menu order. A section appears only if the API lets the user read its list. */
+/** The parts of the app, in menu order. A section appears only if the user has its permission. */
 export const SECTIONS = {
   requisitions: {
     label: "Requisitions",
     description: "Ask for something to be bought and follow its progress.",
-    probe: "/requisitions",
+    permission: "requisition.read",
   },
   approvals: {
     label: "Approvals",
     description: "Decide on requests that are waiting for you.",
-    probe: "/approval-tasks",
+    permission: "approval.decide",
   },
   projects: {
     label: "Projects",
     description: "See projects, their sites and the people assigned to them.",
-    probe: "/projects",
+    permission: "project.read",
   },
   budgets: {
     label: "Budgets",
     description: "See what is allocated, reserved, committed, spent and available.",
-    probe: "/budgets",
+    permission: "budget.read",
   },
-  members: { label: "Members", description: "Invite people and decide what they may do.", probe: "/members" },
+  members: { label: "Members", description: "Invite people and decide what they may do.", permission: "member.manage" },
   "approval-rules": {
     label: "Approval rules",
     description: "Choose who approves requests, and in which order.",
-    probe: "/workflows",
+    permission: "workflow.manage",
   },
-  "audit-log": { label: "Audit log", description: "See who changed what, and when.", probe: "/audit-logs" },
+  "audit-log": { label: "Audit log", description: "See who changed what, and when.", permission: "audit.read" },
 } as const satisfies Record<string, Section>;
 
 export type SectionKey = keyof typeof SECTIONS;
@@ -44,6 +42,11 @@ export const SECTION_KEYS = Object.keys(SECTIONS) as readonly SectionKey[];
 
 export function isSectionKey(value: string): value is SectionKey {
   return Object.hasOwn(SECTIONS, value);
+}
+
+/** The sections to show, in menu order. */
+export function visibleSections(permissions: ReadonlySet<string>): SectionKey[] {
+  return SECTION_KEYS.filter((key) => permissions.has(SECTIONS[key].permission));
 }
 
 /** The address of a page inside an organization. */

@@ -13,9 +13,12 @@ export const projectInput = z.object({
   name: name(200),
 });
 
+export const nameInput = projectInput.pick({ name: true });
+
 export const siteInput = z.object({
   name: name(200),
   address: z.string().trim().max(500, "Use at most 500 characters."),
+  isActive: z.boolean(),
 });
 
-export const categoryInput = z.object({ name: name(100) });
+export const categoryInput = z.object({ name: name(100), isActive: z.boolean() });

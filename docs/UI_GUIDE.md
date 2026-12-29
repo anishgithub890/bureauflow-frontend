@@ -14,7 +14,9 @@ One place for each decision, so that every screen looks and works the same.
 | List whose rows open pages                        | `LinkList`, `LinkRow`                                    | `src/components/link-list.tsx`      |
 | Part of a page with a heading                     | `PageSection`                                            | `src/components/page.tsx`           |
 | List row, empty list, page links                  | `ListRow`, `EmptyState`, `ListPages`                     | `src/components/list.tsx`           |
-| Button that opens a form or asks for confirmation | `ActionDialog` with `DialogForm`                         | `src/components/action-dialog.tsx`  |
+| Button that opens a form or asks for confirmation | `ActionDialog` with `DialogForm` or `ConfirmForm`        | `src/components/action-dialog.tsx`  |
+| Small button in a list row                        | `RowButton`                                              | `src/components/row-button.tsx`     |
+| Date                                              | `formatDate`                                             | `src/lib/dates.ts`                  |
 | Checkboxes                                        | `CheckboxGroup`, `Checkbox`                              | `src/components/checkbox-group.tsx` |
 | Reason why a change failed                        | `ProblemAlert`                                           | `src/components/problem-alert.tsx`  |
 | Saving a change and reloading the page's data     | `useSave` with `dataOf`                                  | `src/lib`                           |
@@ -53,5 +55,5 @@ To change the look of the whole app, edit the tokens in `globals.css` and run `p
 1. Write the test in `tests/`.
 2. Put the page in `src/app/o/[organization]/<section>/page.tsx`. It checks access with `requireOrganization` and `requireSection`, and stays short.
 3. Put forms, tables and rules in `src/features/<feature>`.
-4. Read on the server with `loadForPage`; change data in the browser with `useSave` and `browserApi()`. `src/features/projects/add-project.tsx` is a short example.
-5. Show buttons that manage people or projects only if `canAdminister` says so. The API still checks every change.
+4. Read on the server with `loadForPage`; change data in the browser with `useSave` and `browserApi()`. `src/features/projects/category-dialogs.tsx` is a short example.
+5. Show a button only if `can(organizationId, "project.manage")`, or another permission it needs, says so. The API still checks every change.

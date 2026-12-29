@@ -38,6 +38,28 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/permissions": {
+        parameters: {
+            query?: never;
+            header: {
+                "X-Organization-Id": components["parameters"]["OrganizationId"];
+            };
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * What the caller may do in this organization
+         * @description For showing or hiding menus and buttons. The server checks every request again.
+         */
+        get: operations["listPermissions"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/roles": {
         parameters: {
             query?: never;
@@ -130,7 +152,11 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get?: never;
+        /**
+         * List invitations that were neither accepted nor revoked
+         * @description Includes expired ones; compare `expires_at`. The token is never returned.
+         */
+        get: operations["listInvitations"];
         put?: never;
         /**
          * Invite an email address
@@ -163,6 +189,30 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/invitations/{id}/revoke": {
+        parameters: {
+            query?: never;
+            header: {
+                "X-Organization-Id": components["parameters"]["OrganizationId"];
+            };
+            path: {
+                id: components["parameters"]["Id"];
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Withdraw an invitation
+         * @description Its link stops working at once. To send a new link, invite the address again.
+         */
+        post: operations["revokeInvitation"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/projects": {
         parameters: {
             query?: never;
@@ -183,6 +233,34 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/projects/{id}": {
+        parameters: {
+            query?: never;
+            header: {
+                "X-Organization-Id": components["parameters"]["OrganizationId"];
+            };
+            path: {
+                id: components["parameters"]["Id"];
+            };
+            cookie?: never;
+        };
+        /**
+         * Get a project
+         * @description Its `members` are present only for callers with `project.manage`.
+         */
+        get: operations["getProject"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /**
+         * Rename, archive or reactivate a project
+         * @description Archived projects accept no new requisitions or submissions; approvals already running continue.
+         */
+        patch: operations["updateProject"];
+        trace?: never;
+    };
     "/projects/{id}/members": {
         parameters: {
             query?: never;
@@ -195,7 +273,10 @@ export interface paths {
             cookie?: never;
         };
         get?: never;
-        /** Replace the members assigned to a project */
+        /**
+         * Replace the members assigned to a project
+         * @description Send the `version` you loaded. If someone changed the project since, the answer is 409 `stale_version`.
+         */
         put: operations["setProjectMembers"];
         post?: never;
         delete?: never;
@@ -224,6 +305,30 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/sites/{id}": {
+        parameters: {
+            query?: never;
+            header: {
+                "X-Organization-Id": components["parameters"]["OrganizationId"];
+            };
+            path: {
+                id: components["parameters"]["Id"];
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /**
+         * Edit a site
+         * @description Inactive sites cannot be used in requisitions.
+         */
+        patch: operations["updateSite"];
+        trace?: never;
+    };
     "/cost-categories": {
         parameters: {
             query?: never;
@@ -242,6 +347,30 @@ export interface paths {
         options?: never;
         head?: never;
         patch?: never;
+        trace?: never;
+    };
+    "/cost-categories/{id}": {
+        parameters: {
+            query?: never;
+            header: {
+                "X-Organization-Id": components["parameters"]["OrganizationId"];
+            };
+            path: {
+                id: components["parameters"]["Id"];
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /**
+         * Edit a cost category
+         * @description Inactive categories cannot be used in new budgets or requisitions.
+         */
+        patch: operations["updateCostCategory"];
         trace?: never;
     };
     "/budgets": {
@@ -660,6 +789,21 @@ export interface components {
         OrganizationResponse: {
             data: components["schemas"]["Organization"];
         };
+        Permission: {
+            /**
+             * @description See LLD section 7
+             * @example requisition.create
+             */
+            key: string;
+            /**
+             * @description Whole organization, assigned projects, or own documents
+             * @enum {string}
+             */
+            scope: "ORG" | "PROJECT" | "OWN";
+        };
+        PermissionListResponse: {
+            data: components["schemas"]["Permission"][];
+        };
         Role: {
             /** Format: uuid */
             id: string;
@@ -697,8 +841,15 @@ export interface components {
             id: string;
             email: string;
             roles: components["schemas"]["RoleKey"][];
+            invited_by: components["schemas"]["UserRef"];
+            /** Format: date-time */
+            created_at: string;
             /** Format: date-time */
             expires_at: string;
+        };
+        InvitationListResponse: {
+            data: components["schemas"]["Invitation"][];
+            meta: components["schemas"]["PageMeta"];
         };
         InvitationResponse: {
             data: components["schemas"]["Invitation"];
@@ -706,20 +857,36 @@ export interface components {
         InvitationAccept: {
             token: string;
         };
+        /** @enum {string} */
+        ProjectStatus: "ACTIVE" | "ARCHIVED";
+        ProjectMember: {
+            /**
+             * Format: uuid
+             * @description The member ID
+             */
+            id: string;
+            display_name: string;
+        };
         Project: {
             /** Format: uuid */
             id: string;
             code: string;
             name: string;
-            /** @enum {string} */
-            status: "ACTIVE" | "ARCHIVED";
-            member_ids?: string[];
+            status: components["schemas"]["ProjectStatus"];
+            version: number;
+            members?: components["schemas"]["ProjectMember"][];
+        };
+        ProjectPatch: {
+            version: number;
+            name?: string;
+            status?: components["schemas"]["ProjectStatus"];
         };
         ProjectCreate: {
             code: string;
             name: string;
         };
         ProjectMembersUpdate: {
+            version: number;
             member_ids: string[];
         };
         ProjectResponse: {
@@ -736,6 +903,12 @@ export interface components {
             project_id: string;
             name: string;
             address?: string;
+            is_active: boolean;
+        };
+        SitePatch: {
+            name?: string;
+            address?: string;
+            is_active?: boolean;
         };
         SiteCreate: {
             /** Format: uuid */
@@ -754,6 +927,10 @@ export interface components {
             id: string;
             name: string;
             is_active: boolean;
+        };
+        CostCategoryPatch: {
+            name?: string;
+            is_active?: boolean;
         };
         CostCategoryCreate: {
             name: string;
@@ -1077,6 +1254,29 @@ export interface operations {
             default: components["responses"]["Problem"];
         };
     };
+    listPermissions: {
+        parameters: {
+            query?: never;
+            header: {
+                "X-Organization-Id": components["parameters"]["OrganizationId"];
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PermissionListResponse"];
+                };
+            };
+            default: components["responses"]["Problem"];
+        };
+    };
     listRoles: {
         parameters: {
             query?: never;
@@ -1180,6 +1380,32 @@ export interface operations {
             default: components["responses"]["Problem"];
         };
     };
+    listInvitations: {
+        parameters: {
+            query?: {
+                cursor?: components["parameters"]["Cursor"];
+                limit?: components["parameters"]["Limit"];
+            };
+            header: {
+                "X-Organization-Id": components["parameters"]["OrganizationId"];
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["InvitationListResponse"];
+                };
+            };
+            default: components["responses"]["Problem"];
+        };
+    };
     createInvitation: {
         parameters: {
             query?: never;
@@ -1232,6 +1458,31 @@ export interface operations {
             default: components["responses"]["Problem"];
         };
     };
+    revokeInvitation: {
+        parameters: {
+            query?: never;
+            header: {
+                "X-Organization-Id": components["parameters"]["OrganizationId"];
+            };
+            path: {
+                id: components["parameters"]["Id"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["InvitationResponse"];
+                };
+            };
+            default: components["responses"]["Problem"];
+        };
+    };
     listProjects: {
         parameters: {
             query?: {
@@ -1275,6 +1526,60 @@ export interface operations {
         responses: {
             /** @description Created */
             201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProjectResponse"];
+                };
+            };
+            default: components["responses"]["Problem"];
+        };
+    };
+    getProject: {
+        parameters: {
+            query?: never;
+            header: {
+                "X-Organization-Id": components["parameters"]["OrganizationId"];
+            };
+            path: {
+                id: components["parameters"]["Id"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProjectResponse"];
+                };
+            };
+            default: components["responses"]["Problem"];
+        };
+    };
+    updateProject: {
+        parameters: {
+            query?: never;
+            header: {
+                "X-Organization-Id": components["parameters"]["OrganizationId"];
+            };
+            path: {
+                id: components["parameters"]["Id"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ProjectPatch"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -1366,6 +1671,35 @@ export interface operations {
             default: components["responses"]["Problem"];
         };
     };
+    updateSite: {
+        parameters: {
+            query?: never;
+            header: {
+                "X-Organization-Id": components["parameters"]["OrganizationId"];
+            };
+            path: {
+                id: components["parameters"]["Id"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SitePatch"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SiteResponse"];
+                };
+            };
+            default: components["responses"]["Problem"];
+        };
+    };
     listCostCategories: {
         parameters: {
             query?: never;
@@ -1406,6 +1740,35 @@ export interface operations {
         responses: {
             /** @description Created */
             201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CostCategoryResponse"];
+                };
+            };
+            default: components["responses"]["Problem"];
+        };
+    };
+    updateCostCategory: {
+        parameters: {
+            query?: never;
+            header: {
+                "X-Organization-Id": components["parameters"]["OrganizationId"];
+            };
+            path: {
+                id: components["parameters"]["Id"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CostCategoryPatch"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
                 headers: {
                     [name: string]: unknown;
                 };

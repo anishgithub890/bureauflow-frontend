@@ -4,10 +4,10 @@ import { LinkList, LinkRow } from "@/components/link-list";
 import { EmptyState, ListPages } from "@/components/list";
 import { Page } from "@/components/page";
 import { Button } from "@/components/ui/button";
-import { AddProject } from "@/features/projects/add-project";
+import { AddProject } from "@/features/projects/project-dialogs";
 import { firstValue } from "@/lib/first-value";
 import { organizationPath, SECTIONS } from "@/lib/sections";
-import { canAdminister, loadForPage, requireOrganization } from "@/server/page-access";
+import { can, loadForPage, requireOrganization } from "@/server/page-access";
 
 export const metadata: Metadata = { title: SECTIONS.projects.label };
 
@@ -16,7 +16,7 @@ export default async function ProjectsPage({ params, searchParams }: PageProps<"
   const cursor = firstValue((await searchParams).cursor);
   const [{ items, nextCursor }, canManage] = await Promise.all([
     loadForPage((api) => api.listProjects(id, cursor)),
-    canAdminister(id),
+    can(id, "project.manage"),
   ]);
   const path = organizationPath(slug, "projects");
   return (

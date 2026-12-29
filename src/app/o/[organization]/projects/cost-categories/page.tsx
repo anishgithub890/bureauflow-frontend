@@ -2,9 +2,9 @@ import type { Metadata } from "next";
 import { LinkList } from "@/components/link-list";
 import { EmptyState, ListRow } from "@/components/list";
 import { Page } from "@/components/page";
-import { AddCategory } from "@/features/projects/add-category";
+import { AddCategory, EditCategory } from "@/features/projects/category-dialogs";
 import { organizationPath } from "@/lib/sections";
-import { canAdminister, loadForPage, requireOrganization } from "@/server/page-access";
+import { can, loadForPage, requireOrganization } from "@/server/page-access";
 
 export const metadata: Metadata = { title: "Cost categories" };
 
@@ -12,7 +12,7 @@ export default async function CostCategoriesPage({ params }: PageProps<"/o/[orga
   const { id, slug } = await requireOrganization((await params).organization);
   const [categories, canManage] = await Promise.all([
     loadForPage((api) => api.listCostCategories(id)),
-    canAdminister(id),
+    can(id, "project.manage"),
   ]);
   return (
     <Page
@@ -27,7 +27,8 @@ export default async function CostCategoriesPage({ params }: PageProps<"/o/[orga
             <ListRow
               key={category.id}
               title={category.name}
-              description={category.is_active ? undefined : "No longer used"}
+              description={category.is_active ? undefined : "Not for new requests"}
+              actions={canManage && <EditCategory organizationId={id} category={category} />}
             />
           ))}
         </LinkList>

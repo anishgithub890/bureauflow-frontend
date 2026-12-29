@@ -1,12 +1,12 @@
 "use client";
 
-import { ActionDialog } from "@/components/action-dialog";
+import { ActionDialog, ConfirmForm } from "@/components/action-dialog";
 import { LinkList } from "@/components/link-list";
 import { ListRow } from "@/components/list";
-import { Button } from "@/components/ui/button";
+import { RowButton } from "@/components/row-button";
 import type { components } from "@/generated/api";
+import { browserApi, dataOf, inOrganization } from "@/lib/browser-api";
 import { describeRoles } from "@/lib/roles";
-import { RemoveForm } from "./remove-form";
 import { RoleForm } from "./role-form";
 
 type Member = components["schemas"]["Member"];
@@ -14,29 +14,25 @@ type ActionsProps = Readonly<{ organizationId: string; member: Member }>;
 
 function MemberActions({ organizationId, member: { id, user, roles } }: ActionsProps) {
   const name = user.display_name;
+  const removeAccess = () => {
+    const params = { ...inOrganization(organizationId), path: { id } };
+    return dataOf(browserApi().POST("/members/{id}/revoke", { params }));
+  };
   return (
     <>
       <ActionDialog
-        trigger={
-          <Button variant="outline" size="sm">
-            Change roles <span className="sr-only">of {name}</span>
-          </Button>
-        }
+        trigger={<RowButton action="Change roles" subject={`of ${name}`} />}
         title={`Change roles of ${name}`}
-        description="The new roles apply at once. The menu of this person follows within a minute."
+        description="The new roles apply at once."
       >
         {(close) => <RoleForm organizationId={organizationId} memberId={id} roles={roles} onSaved={close} />}
       </ActionDialog>
       <ActionDialog
-        trigger={
-          <Button variant="outline" size="sm">
-            Remove access <span className="sr-only">of {name}</span>
-          </Button>
-        }
+        trigger={<RowButton action="Remove access" subject={`of ${name}`} />}
         title={`Remove access of ${name}?`}
         description={`${name} loses access at once, with all roles and project assignments. To let them back in, you must invite them again.`}
       >
-        {(close) => <RemoveForm organizationId={organizationId} memberId={id} onSaved={close} />}
+        {(close) => <ConfirmForm action="Remove access" isDestructive confirm={removeAccess} onSaved={close} />}
       </ActionDialog>
     </>
   );

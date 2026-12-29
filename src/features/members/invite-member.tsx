@@ -8,6 +8,7 @@ import { CheckboxGroup } from "@/components/checkbox-group";
 import { FormField } from "@/components/form-field";
 import { Button } from "@/components/ui/button";
 import { browserApi, dataOf, inOrganization } from "@/lib/browser-api";
+import { formatDate } from "@/lib/dates";
 import { ROLE_OPTIONS, roleSelection } from "@/lib/roles";
 import { useSave } from "@/lib/use-save";
 
@@ -15,7 +16,6 @@ const input = z.object({
   email: z.string().trim().pipe(z.email("Enter a complete email address.")),
   roles: roleSelection,
 });
-const day = new Intl.DateTimeFormat("en-GB", { dateStyle: "long" });
 
 type FormProps = Readonly<{ organizationId: string; onDone: () => void }>;
 
@@ -31,8 +31,8 @@ function InvitationForm({ organizationId, onDone }: FormProps) {
     return (
       <div className="grid gap-6">
         <p role="status">
-          We sent an invitation to {email}. The link works until {day.format(new Date(expiresAt))}. They appear in the
-          list after they accept.
+          We sent an invitation to {email}. The link works until {formatDate(expiresAt)}. They become a member when they
+          accept.
         </p>
         <Button className="justify-self-end" onClick={onDone}>
           Done

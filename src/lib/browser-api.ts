@@ -48,6 +48,7 @@ export const inOrganization = (id: string) => ({ header: { "X-Organization-Id": 
 
 const MESSAGES: Record<string, string> = {
   temporarily_unavailable: "The service is not available right now. Please try again in a moment.",
+  stale_version: "Someone else changed this in the meantime. Close this window, open it again and check your change.",
   rate_limited: "Too many requests. Please wait a minute and try again.",
   email_not_verified: "Confirm your email address first, then try again.",
   unauthenticated: "Your session has ended. Please log in again.",

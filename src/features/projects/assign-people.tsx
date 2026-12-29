@@ -1,77 +1,50 @@
 "use client";
 
-import { zodResolver } from "@hookform/resolvers/zod";
 import { useState } from "react";
 import { useForm } from "react-hook-form";
-import { z } from "zod";
 import { ActionDialog, DialogForm } from "@/components/action-dialog";
-import { Checkbox, CheckboxGroup } from "@/components/checkbox-group";
+import { CheckboxGroup } from "@/components/checkbox-group";
 import { Button } from "@/components/ui/button";
+import type { components } from "@/generated/api";
 import { browserApi, dataOf, inOrganization } from "@/lib/browser-api";
 import { useSave } from "@/lib/use-save";
 
+type Project = components["schemas"]["Project"];
 type Person = Readonly<{ id: string; name: string; email: string }>;
-type Props = Readonly<{ organizationId: string; projectId: string; people: readonly Person[] }>;
+type Props = Readonly<{ organizationId: string; project: Project; people: readonly Person[] }>;
 
-const input = z
-  .object({ memberIds: z.array(z.string()), isEmptied: z.boolean() })
-  .refine(({ memberIds, isEmptied }) => isEmptied || memberIds.length > 0, {
-    path: ["memberIds"],
-    message: "Choose at least one person, or choose to remove everyone.",
-  });
-
-type FormProps = Props & Readonly<{ onSaved: (memberIds: readonly string[]) => void }>;
-
-function PeopleForm({ organizationId, projectId, people, onSaved }: FormProps) {
-  const form = useForm({
-    resolver: zodResolver(input),
-    defaultValues: { memberIds: [] as string[], isEmptied: false },
-  });
-  const change = useSave(async ({ memberIds, isEmptied }: z.infer<typeof input>) => {
-    const chosen = isEmptied ? [] : memberIds;
-    const params = { ...inOrganization(organizationId), path: { id: projectId } };
-    await dataOf(browserApi().PUT("/projects/{id}/members", { params, body: { member_ids: chosen } }));
-    return chosen;
+function PeopleForm({ organizationId, project, people, onSaved }: Props & Readonly<{ onSaved: () => void }>) {
+  // The version on screen when the dialog opened. A newer one would hide someone else's change.
+  const [{ id, version, members = [] }] = useState(project);
+  const form = useForm({ defaultValues: { memberIds: members.map((member) => member.id) } });
+  const change = useSave((memberIds: string[]) => {
+    const params = { ...inOrganization(organizationId), path: { id } };
+    return dataOf(browserApi().PUT("/projects/{id}/members", { params, body: { version, member_ids: memberIds } }));
   }, onSaved);
   return (
-    <DialogForm action="Replace people" change={change} onSubmit={form.handleSubmit((values) => change.mutate(values))}>
+    <DialogForm
+      action="Save people"
+      change={change}
+      onSubmit={form.handleSubmit(({ memberIds }) => change.mutate(memberIds))}
+    >
       <CheckboxGroup
         legend="People on this project"
-        options={people.map(({ id, name, email }) => ({ value: id, label: name, help: email }))}
+        options={people.map((person) => ({ value: person.id, label: person.name, help: person.email }))}
         field={form.register("memberIds")}
-        error={form.formState.errors.memberIds?.message}
       />
-      <Checkbox label="Remove everyone from this project" field={form.register("isEmptied")} />
     </DialogForm>
   );
 }
 
-/** Sets who works on a project. The API cannot tell who is assigned now, so the dialog warns about that. */
+/** Chooses who works on a project, starting from the people assigned now. */
 export function AssignPeople(props: Props) {
-  const [assigned, setAssigned] = useState<readonly string[]>();
-  const names = props.people.filter(({ id }) => assigned?.includes(id)).map(({ name }) => name);
   return (
-    <div className="grid justify-items-start gap-3">
-      <ActionDialog
-        trigger={<Button variant="outline">Assign people</Button>}
-        title="Assign people"
-        description="Your choice replaces everyone assigned now. BureauFlow cannot show the current people yet, so choose everybody who should be on this project."
-      >
-        {(close) => (
-          <PeopleForm
-            {...props}
-            onSaved={(memberIds) => {
-              setAssigned(memberIds);
-              close();
-            }}
-          />
-        )}
-      </ActionDialog>
-      {assigned && (
-        <p role="status" className="text-sm">
-          {names.length > 0 ? `Assigned: ${names.join(", ")}.` : "Nobody is assigned now."}
-        </p>
-      )}
-    </div>
+    <ActionDialog
+      trigger={<Button variant="outline">Assign people</Button>}
+      title="Assign people"
+      description="Tick everyone who works on this project. People you untick lose access to it."
+    >
+      {(close) => <PeopleForm {...props} onSaved={close} />}
+    </ActionDialog>
   );
 }

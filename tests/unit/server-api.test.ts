@@ -31,22 +31,13 @@ describe("server API", () => {
   test("reports an unreachable API", async () => {
     const { api } = setup(() => Promise.reject(new TypeError("fetch failed")));
     await expect(api.loadMe()).rejects.toThrow(ApiFailure);
-    await expect(api.probe("1")("/projects")).rejects.toThrow(ApiFailure);
   });
 
-  test("a probe names the organization and returns the status", async () => {
-    const { api, send } = setup(() => new Response(null, { status: 403 }));
-    expect(await api.probe("org-1")("/budgets")).toBe(403);
+  test("loads the caller's permissions in one organization", async () => {
+    const data = [{ key: "project.read", scope: "ORG" }];
+    const { api, send } = setup(() => Response.json({ data }));
+    expect(await api.loadPermissions("org-1")).toEqual(new Set(["project.read"]));
     expect(send.mock.calls[0]![0].headers.get("x-organization-id")).toBe("org-1");
-  });
-
-  test("a probe finishes even if Next.js keeps a copy of the response", async () => {
-    const { api } = setup(() => {
-      const original = Response.json({ data: [] });
-      original.clone();
-      return original;
-    });
-    expect(await api.probe("org-1")("/projects")).toBe(200);
   });
 
   test("reads one page of a list for one organization", async () => {
@@ -60,26 +51,28 @@ describe("server API", () => {
   test.each([400, 403, 404])("status %i means there is nothing here for this user", async (status) => {
     const { api } = setup(() => Response.json({ code: "x" }, { status }));
     await expect(api.listProjects("org-1")).rejects.toThrow(NotVisible);
+    await expect(api.loadProject("org-1", "p1")).rejects.toThrow(NotVisible);
     await expect(api.listSites("org-1", "p1")).rejects.toThrow(NotVisible);
     await expect(api.listCostCategories("org-1")).rejects.toThrow(NotVisible);
   });
 
-  test("finds a project on a later page and stops there", async () => {
-    const pages = [
-      { data: [{ id: "p1" }], meta: { next_cursor: "two" } },
-      { data: [{ id: "p2" }], meta: { next_cursor: "three" } },
-    ];
-    const { api, send } = setup(() => Response.json(pages.shift()));
-    expect(await api.findProject("org-1", "p2")).toEqual({ id: "p2" });
-    expect(send.mock.calls.map(([request]) => new URL(request.url).search)).toEqual([
-      "?limit=100",
-      "?cursor=two&limit=100",
-    ]);
+  test("loads one project", async () => {
+    const { api, send } = setup(() => Response.json({ data: { id: "p2" } }));
+    expect(await api.loadProject("org-1", "p2")).toEqual({ id: "p2" });
+    expect(send.mock.calls[0]![0].url).toBe("http://localhost:8080/api/v1/projects/p2");
   });
 
-  test("a project that is on no page is not visible", async () => {
-    const { api } = setup(() => Response.json({ data: [], meta: {} }));
-    await expect(api.findProject("org-1", "p1")).rejects.toThrow(NotVisible);
+  test("tells which open invitations have expired", async () => {
+    const data = [
+      { id: "i1", expires_at: "2000-01-01T00:00:00Z" },
+      { id: "i2", expires_at: "2999-01-01T00:00:00Z" },
+    ];
+    const { api } = setup(() => Response.json({ data, meta: {} }));
+    const invitations = await api.listOpenInvitations("org-1");
+    expect(invitations.map(({ id, isExpired }) => [id, isExpired])).toEqual([
+      ["i1", true],
+      ["i2", false],
+    ]);
   });
 
   test("collects the active members of every page", async () => {

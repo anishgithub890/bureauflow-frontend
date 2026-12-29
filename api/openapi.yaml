@@ -1,9 +1,9 @@
 openapi: 3.0.3
 info:
   title: BureauFlow API
-  version: 0.1.0
+  version: 0.2.0
   description: |
-    Exact contract for slices 2 and 3 (identity, tenancy, projects, budgets, requisitions, approvals).
+    Exact contract for slices 2, 3 and 3b (identity, tenancy, projects, budgets, requisitions, approvals).
     Later slices add their paths before they are built.
 
     - Money is an integer number of fils. Quantities are decimal strings.
@@ -40,6 +40,17 @@ paths:
       requestBody: { required: true, content: { application/json: { schema: { $ref: '#/components/schemas/OrganizationCreate' } } } }
       responses:
         '201': { description: Created, content: { application/json: { schema: { $ref: '#/components/schemas/OrganizationResponse' } } } }
+        default: { $ref: '#/components/responses/Problem' }
+
+  /permissions:
+    parameters: [{ $ref: '#/components/parameters/OrganizationId' }]
+    get:
+      tags: [organization]
+      operationId: listPermissions
+      summary: What the caller may do in this organization
+      description: For showing or hiding menus and buttons. The server checks every request again.
+      responses:
+        '200': { description: OK, content: { application/json: { schema: { $ref: '#/components/schemas/PermissionListResponse' } } } }
         default: { $ref: '#/components/responses/Problem' }
 
   /roles:
@@ -87,6 +98,15 @@ paths:
 
   /invitations:
     parameters: [{ $ref: '#/components/parameters/OrganizationId' }]
+    get:
+      tags: [organization]
+      operationId: listInvitations
+      summary: List invitations that were neither accepted nor revoked
+      description: Includes expired ones; compare `expires_at`. The token is never returned.
+      parameters: [{ $ref: '#/components/parameters/Cursor' }, { $ref: '#/components/parameters/Limit' }]
+      responses:
+        '200': { description: OK, content: { application/json: { schema: { $ref: '#/components/schemas/InvitationListResponse' } } } }
+        default: { $ref: '#/components/responses/Problem' }
     post:
       tags: [organization]
       operationId: createInvitation
@@ -108,6 +128,17 @@ paths:
         '200': { description: OK, content: { application/json: { schema: { $ref: '#/components/schemas/OrganizationResponse' } } } }
         default: { $ref: '#/components/responses/Problem' }
 
+  /invitations/{id}/revoke:
+    parameters: [{ $ref: '#/components/parameters/OrganizationId' }, { $ref: '#/components/parameters/Id' }]
+    post:
+      tags: [organization]
+      operationId: revokeInvitation
+      summary: Withdraw an invitation
+      description: Its link stops working at once. To send a new link, invite the address again.
+      responses:
+        '200': { description: OK, content: { application/json: { schema: { $ref: '#/components/schemas/InvitationResponse' } } } }
+        default: { $ref: '#/components/responses/Problem' }
+
   /projects:
     parameters: [{ $ref: '#/components/parameters/OrganizationId' }]
     get:
@@ -127,12 +158,33 @@ paths:
         '201': { description: Created, content: { application/json: { schema: { $ref: '#/components/schemas/ProjectResponse' } } } }
         default: { $ref: '#/components/responses/Problem' }
 
+  /projects/{id}:
+    parameters: [{ $ref: '#/components/parameters/OrganizationId' }, { $ref: '#/components/parameters/Id' }]
+    get:
+      tags: [project]
+      operationId: getProject
+      summary: Get a project
+      description: 'Its `members` are present only for callers with `project.manage`.'
+      responses:
+        '200': { description: OK, content: { application/json: { schema: { $ref: '#/components/schemas/ProjectResponse' } } } }
+        default: { $ref: '#/components/responses/Problem' }
+    patch:
+      tags: [project]
+      operationId: updateProject
+      summary: Rename, archive or reactivate a project
+      description: Archived projects accept no new requisitions or submissions; approvals already running continue.
+      requestBody: { required: true, content: { application/json: { schema: { $ref: '#/components/schemas/ProjectPatch' } } } }
+      responses:
+        '200': { description: OK, content: { application/json: { schema: { $ref: '#/components/schemas/ProjectResponse' } } } }
+        default: { $ref: '#/components/responses/Problem' }
+
   /projects/{id}/members:
     parameters: [{ $ref: '#/components/parameters/OrganizationId' }, { $ref: '#/components/parameters/Id' }]
     put:
       tags: [project]
       operationId: setProjectMembers
       summary: Replace the members assigned to a project
+      description: Send the `version` you loaded. If someone changed the project since, the answer is 409 `stale_version`.
       requestBody: { required: true, content: { application/json: { schema: { $ref: '#/components/schemas/ProjectMembersUpdate' } } } }
       responses:
         '200': { description: OK, content: { application/json: { schema: { $ref: '#/components/schemas/ProjectResponse' } } } }
@@ -158,6 +210,18 @@ paths:
         '201': { description: Created, content: { application/json: { schema: { $ref: '#/components/schemas/SiteResponse' } } } }
         default: { $ref: '#/components/responses/Problem' }
 
+  /sites/{id}:
+    parameters: [{ $ref: '#/components/parameters/OrganizationId' }, { $ref: '#/components/parameters/Id' }]
+    patch:
+      tags: [project]
+      operationId: updateSite
+      summary: Edit a site
+      description: Inactive sites cannot be used in requisitions.
+      requestBody: { required: true, content: { application/json: { schema: { $ref: '#/components/schemas/SitePatch' } } } }
+      responses:
+        '200': { description: OK, content: { application/json: { schema: { $ref: '#/components/schemas/SiteResponse' } } } }
+        default: { $ref: '#/components/responses/Problem' }
+
   /cost-categories:
     parameters: [{ $ref: '#/components/parameters/OrganizationId' }]
     get:
@@ -174,6 +238,18 @@ paths:
       requestBody: { required: true, content: { application/json: { schema: { $ref: '#/components/schemas/CostCategoryCreate' } } } }
       responses:
         '201': { description: Created, content: { application/json: { schema: { $ref: '#/components/schemas/CostCategoryResponse' } } } }
+        default: { $ref: '#/components/responses/Problem' }
+
+  /cost-categories/{id}:
+    parameters: [{ $ref: '#/components/parameters/OrganizationId' }, { $ref: '#/components/parameters/Id' }]
+    patch:
+      tags: [project]
+      operationId: updateCostCategory
+      summary: Edit a cost category
+      description: Inactive categories cannot be used in new budgets or requisitions.
+      requestBody: { required: true, content: { application/json: { schema: { $ref: '#/components/schemas/CostCategoryPatch' } } } }
+      responses:
+        '200': { description: OK, content: { application/json: { schema: { $ref: '#/components/schemas/CostCategoryResponse' } } } }
         default: { $ref: '#/components/responses/Problem' }
 
   /budgets:
@@ -500,6 +576,13 @@ components:
         slug: { type: string, minLength: 3, maxLength: 63, pattern: '^[a-z0-9](-?[a-z0-9])+$' }
     OrganizationResponse: { type: object, required: [data], properties: { data: { $ref: '#/components/schemas/Organization' } } }
 
+    Permission:
+      type: object
+      required: [key, scope]
+      properties:
+        key: { type: string, description: See LLD section 7, example: requisition.create }
+        scope: { type: string, enum: [ORG, PROJECT, OWN], description: 'Whole organization, assigned projects, or own documents' }
+    PermissionListResponse: { type: object, required: [data], properties: { data: { type: array, items: { $ref: '#/components/schemas/Permission' } } } }
     Role:
       type: object
       required: [id, key]
@@ -529,27 +612,44 @@ components:
         roles: { type: array, minItems: 1, uniqueItems: true, items: { $ref: '#/components/schemas/RoleKey' } }
     Invitation:
       type: object
-      required: [id, email, roles, expires_at]
+      required: [id, email, roles, invited_by, created_at, expires_at]
       properties:
         id: { type: string, format: uuid }
         email: { type: string }
         roles: { type: array, items: { $ref: '#/components/schemas/RoleKey' } }
+        invited_by: { $ref: '#/components/schemas/UserRef' }
+        created_at: { type: string, format: date-time }
         expires_at: { type: string, format: date-time }
+    InvitationListResponse: { type: object, required: [data, meta], properties: { data: { type: array, items: { $ref: '#/components/schemas/Invitation' } }, meta: { $ref: '#/components/schemas/PageMeta' } } }
     InvitationResponse: { type: object, required: [data], properties: { data: { $ref: '#/components/schemas/Invitation' } } }
     InvitationAccept:
       type: object
       required: [token]
       properties: { token: { type: string, minLength: 20, maxLength: 200 } }
 
+    ProjectStatus: { type: string, enum: [ACTIVE, ARCHIVED] }
+    ProjectMember:
+      type: object
+      required: [id, display_name]
+      properties: { id: { type: string, format: uuid, description: The member ID, not the user ID }, display_name: { type: string } }
     Project:
       type: object
-      required: [id, code, name, status]
+      required: [id, code, name, status, version]
       properties:
         id: { type: string, format: uuid }
         code: { type: string }
         name: { type: string }
-        status: { type: string, enum: [ACTIVE, ARCHIVED] }
-        member_ids: { type: array, items: { type: string, format: uuid } }
+        status: { $ref: '#/components/schemas/ProjectStatus' }
+        version: { type: integer }
+        members: { type: array, items: { $ref: '#/components/schemas/ProjectMember' } }
+    ProjectPatch:
+      type: object
+      required: [version]
+      minProperties: 2
+      properties:
+        version: { type: integer, minimum: 1 }
+        name: { type: string, minLength: 1, maxLength: 200 }
+        status: { $ref: '#/components/schemas/ProjectStatus' }
     ProjectCreate:
       type: object
       required: [code, name]
@@ -558,15 +658,21 @@ components:
         name: { type: string, minLength: 1, maxLength: 200 }
     ProjectMembersUpdate:
       type: object
-      required: [member_ids]
-      properties: { member_ids: { type: array, uniqueItems: true, items: { type: string, format: uuid } } }
+      required: [version, member_ids]
+      properties:
+        version: { type: integer, minimum: 1 }
+        member_ids: { type: array, uniqueItems: true, items: { type: string, format: uuid } }
     ProjectResponse: { type: object, required: [data], properties: { data: { $ref: '#/components/schemas/Project' } } }
     ProjectListResponse: { type: object, required: [data, meta], properties: { data: { type: array, items: { $ref: '#/components/schemas/Project' } }, meta: { $ref: '#/components/schemas/PageMeta' } } }
 
     Site:
       type: object
-      required: [id, project_id, name]
-      properties: { id: { type: string, format: uuid }, project_id: { type: string, format: uuid }, name: { type: string }, address: { type: string } }
+      required: [id, project_id, name, is_active]
+      properties: { id: { type: string, format: uuid }, project_id: { type: string, format: uuid }, name: { type: string }, address: { type: string }, is_active: { type: boolean } }
+    SitePatch:
+      type: object
+      minProperties: 1
+      properties: { name: { type: string, minLength: 1, maxLength: 200 }, address: { type: string, maxLength: 500 }, is_active: { type: boolean } }
     SiteCreate:
       type: object
       required: [project_id, name]
@@ -578,6 +684,10 @@ components:
       type: object
       required: [id, name, is_active]
       properties: { id: { type: string, format: uuid }, name: { type: string }, is_active: { type: boolean } }
+    CostCategoryPatch:
+      type: object
+      minProperties: 1
+      properties: { name: { type: string, minLength: 1, maxLength: 100 }, is_active: { type: boolean } }
     CostCategoryCreate:
       type: object
       required: [name]

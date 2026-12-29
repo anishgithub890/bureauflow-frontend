@@ -2,7 +2,6 @@ import "server-only";
 import createClient from "openapi-fetch";
 import type { components, paths } from "@/generated/api";
 import { ApiFailure, NotVisible, Unauthenticated } from "./api-errors";
-import type { Probe } from "./sections";
 
 const TIMEOUT_MS = 10_000;
 const LARGEST_PAGE = 100;
@@ -13,6 +12,7 @@ export type Organization = components["schemas"]["Organization"];
 
 export type Member = components["schemas"]["Member"];
 export type Project = components["schemas"]["Project"];
+export type OpenInvitation = components["schemas"]["Invitation"] & Readonly<{ isExpired: boolean }>;
 export type ListPage<T> = Readonly<{ items: T[]; nextCursor: string | null }>;
 
 type Answer<T> = Readonly<{ data?: T; response: Response }>;
@@ -68,12 +68,26 @@ export function createServerApi({ apiUrl, token, send = fetch }: Options) {
   const listProjects = async (organizationId: string, cursor?: string, limit?: number) =>
     pageOf("/projects", await client.GET("/projects", { params: listParams(organizationId, cursor, limit) }));
 
-  /** The API has no address for a single project, so this looks through the list. */
-  const findProject = async (organizationId: string, id: string): Promise<Project> => {
-    for await (const project of everyItem((cursor) => listProjects(organizationId, cursor, LARGEST_PAGE))) {
-      if (project.id === id) return project;
-    }
-    throw new NotVisible(`No project ${id}`);
+  const loadProject = async (organizationId: string, id: string): Promise<Project> => {
+    const params = { header: { "X-Organization-Id": organizationId }, path: { id } };
+    return bodyOf("/projects/{id}", await client.GET("/projects/{id}", { params })).data;
+  };
+
+  const loadPermissions = async (organizationId: string): Promise<ReadonlySet<string>> => {
+    const params = { header: { "X-Organization-Id": organizationId } };
+    const { data } = bodyOf("/permissions", await client.GET("/permissions", { params }));
+    return new Set(data.map(({ key }) => key));
+  };
+
+  const listOpenInvitations = async (organizationId: string): Promise<OpenInvitation[]> => {
+    const load = async (cursor?: string) =>
+      pageOf(
+        "/invitations",
+        await client.GET("/invitations", { params: listParams(organizationId, cursor, LARGEST_PAGE) }),
+      );
+    const now = Date.now();
+    const all = await Array.fromAsync(everyItem(load));
+    return all.map((invitation) => ({ ...invitation, isExpired: Date.parse(invitation.expires_at) <= now }));
   };
 
   const listActiveMembers = async (organizationId: string): Promise<Member[]> => {
@@ -91,18 +105,17 @@ export function createServerApi({ apiUrl, token, send = fetch }: Options) {
     return bodyOf("/cost-categories", await client.GET("/cost-categories", { params })).data;
   };
 
-  const probe =
-    (organizationId: string): Probe =>
-    async (path) => {
-      const response = await reach(
-        new Request(`${apiUrl}${path}?limit=1`, { headers: { ...headers, "x-organization-id": organizationId } }),
-      );
-      // Read it to the end: Next.js may split the stream, and then cancel() would wait forever.
-      await response.arrayBuffer();
-      return response.status;
-    };
-
-  return { loadMe, probe, listMembers, listActiveMembers, listProjects, findProject, listSites, listCostCategories };
+  return {
+    loadMe,
+    loadPermissions,
+    listMembers,
+    listActiveMembers,
+    listOpenInvitations,
+    listProjects,
+    loadProject,
+    listSites,
+    listCostCategories,
+  };
 }
 
 export type ServerApi = ReturnType<typeof createServerApi>;

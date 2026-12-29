@@ -13,6 +13,7 @@ import {
   DialogTitle,
   DialogTrigger,
 } from "@/components/ui/dialog";
+import { useSave } from "@/lib/use-save";
 
 type DialogProps = Readonly<{
   trigger: ReactElement;
@@ -62,5 +63,29 @@ export function DialogForm({ action, change, onSubmit, isDestructive = false, ch
         </Button>
       </DialogFooter>
     </form>
+  );
+}
+
+type ConfirmProps = Readonly<{
+  action: string;
+  /** Makes the change */
+  confirm: () => Promise<unknown>;
+  onSaved: () => void;
+  isDestructive?: boolean;
+}>;
+
+/** The content of an ActionDialog that only asks "are you sure?". */
+export function ConfirmForm({ action, confirm, onSaved, isDestructive }: ConfirmProps) {
+  const change = useSave(confirm, onSaved);
+  return (
+    <DialogForm
+      action={action}
+      isDestructive={isDestructive}
+      change={change}
+      onSubmit={(event) => {
+        event.preventDefault();
+        change.mutate(undefined);
+      }}
+    />
   );
 }

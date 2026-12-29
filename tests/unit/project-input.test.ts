@@ -11,10 +11,10 @@ test.each(["", "-A", "A B", "A".repeat(31)])("the code %j is refused", (code) =>
 
 test("names must not be blank", () => {
   expect(projectInput.safeParse({ code: "A", name: "  " }).success).toBe(false);
-  expect(siteInput.safeParse({ name: " ", address: "" }).success).toBe(false);
-  expect(categoryInput.safeParse({ name: " " }).success).toBe(false);
+  expect(siteInput.safeParse({ name: " ", address: "", isActive: true }).success).toBe(false);
+  expect(categoryInput.safeParse({ name: " ", isActive: true }).success).toBe(false);
 });
 
 test("an address is optional", () => {
-  expect(siteInput.parse({ name: "Gate 1", address: "" })).toEqual({ name: "Gate 1", address: "" });
+  expect(siteInput.safeParse({ name: "Gate 1", address: "", isActive: true }).success).toBe(true);
 });

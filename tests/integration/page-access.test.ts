@@ -1,12 +1,10 @@
-import { createMemoryStore } from "../support/memory-store";
 import { beforeEach, describe, expect, test, vi } from "vitest";
 
 const getAccessToken = vi.fn<(id?: string) => Promise<string | null>>();
 const send = vi.fn<(request: Request) => Promise<Response>>();
 
-let store = createMemoryStore();
 vi.mock("@/server/runtime", () => ({
-  getRuntime: () => ({ store, auth: { getAccessToken }, config: { apiUrl: "http://localhost:8080/api/v1" } }),
+  getRuntime: () => ({ auth: { getAccessToken }, config: { apiUrl: "http://localhost:8080/api/v1" } }),
 }));
 vi.mock("next/headers", () => ({
   cookies: async () => ({ get: () => ({ value: "session-id" }) }),
@@ -25,14 +23,18 @@ const access = await import("@/server/page-access");
 const acme = { id: "org-1", name: "Acme", slug: "acme" };
 const me = { id: "1", email: "a@example.test", display_name: "Amira", organizations: [acme] };
 
+let permissions: string[] = [];
+
 beforeEach(() => {
+  permissions = [];
   vi.resetAllMocks();
-  store = createMemoryStore();
   vi.stubGlobal("fetch", send);
   getAccessToken.mockResolvedValue("access");
-  send.mockImplementation(async (request) =>
-    request.url.endsWith("/me") ? Response.json({ data: me }) : new Response(null, { status: 403 }),
-  );
+  send.mockImplementation(async ({ url }) => {
+    if (url.endsWith("/me")) return Response.json({ data: me });
+    if (!url.endsWith("/permissions")) return new Response(null, { status: 403 });
+    return Response.json({ data: permissions.map((key) => ({ key, scope: "ORG" })) });
+  });
 });
 
 describe("page access", () => {
@@ -57,40 +59,22 @@ describe("page access", () => {
     await expect(access.requireOrganization("other")).rejects.toThrow("not found");
   });
 
-  test("a section without permission looks as if it did not exist", async () => {
-    await expect(access.requireSection("org-1", "budgets")).rejects.toThrow("not found");
+  test("the menu and pages follow the permissions", async () => {
     expect(await access.loadVisibleSections("org-1")).toEqual([]);
-    send.mockResolvedValue(Response.json({ data: [] }));
-    await expect(access.requireSection("org-1", "budgets")).resolves.toBeUndefined();
-  });
-
-  test("the menu is remembered for a minute, so that page loads do not use up the rate limit", async () => {
-    let now = 0;
-    store = createMemoryStore(() => now);
-    const probes = () => send.mock.calls.filter(([request]) => !request.url.endsWith("/me")).length;
-    await access.loadVisibleSections("org-1");
-    await access.loadVisibleSections("org-1");
-    expect(probes()).toBe(7);
-    await access.loadVisibleSections("org-2");
-    expect(probes()).toBe(14);
-    now = 61_000;
-    await access.loadVisibleSections("org-1");
-    expect(probes()).toBe(21);
-  });
-
-  test("a remembered menu never opens a page", async () => {
-    await store.set("menu:1:org-1", "budgets", 60);
-    expect(await access.loadVisibleSections("org-1")).toEqual(["budgets"]);
     await expect(access.requireSection("org-1", "budgets")).rejects.toThrow("not found");
+    permissions = ["budget.read"];
+    expect(await access.loadVisibleSections("org-1")).toEqual(["budgets"]);
+    await expect(access.requireSection("org-1", "budgets")).resolves.toBeUndefined();
   });
 
   test("data the user may not see looks as if it did not exist", async () => {
     await expect(access.loadForPage((api) => api.listProjects("org-1"))).rejects.toThrow("not found");
   });
 
-  test("only administrators may manage the organization", async () => {
-    expect(await access.canAdminister("org-1")).toBe(false);
-    send.mockResolvedValue(Response.json({ data: [] }));
-    expect(await access.canAdminister("org-1")).toBe(true);
+  test("buttons follow the permissions", async () => {
+    permissions = ["project.read"];
+    expect(await access.can("org-1", "project.manage")).toBe(false);
+    permissions = ["project.read", "project.manage"];
+    expect(await access.can("org-1", "project.manage")).toBe(true);
   });
 });

@@ -23,7 +23,12 @@ export async function sentRequest() {
   };
 }
 
-export function renderApp(element: ReactElement) {
-  render(<QueryClientProvider client={new QueryClient()}>{element}</QueryClientProvider>);
-  return userEvent.setup();
+/** Like renderApp, and can show the element again with new data. */
+export function renderAppAgain(element: ReactElement) {
+  const client = new QueryClient();
+  const wrap = (content: ReactElement) => <QueryClientProvider client={client}>{content}</QueryClientProvider>;
+  const { rerender } = render(wrap(element));
+  return { user: userEvent.setup(), rerender: (next: ReactElement) => rerender(wrap(next)) };
 }
+
+export const renderApp = (element: ReactElement) => renderAppAgain(element).user;
