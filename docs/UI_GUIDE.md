@@ -12,10 +12,11 @@ One place for each decision, so that every screen looks and works the same.
 | Page with one task, such as login     | `CenteredPage`                                           | `src/components/centered-page.tsx` |
 | Text field with label, help and error | `FormField`                                              | `src/components/form-field.tsx`    |
 | List whose rows open pages            | `LinkList`, `LinkRow`                                    | `src/components/link-list.tsx`     |
+| Login, register and password pages    | Keycloak theme                                           | `keycloak-theme`                   |
 | Section name, description, address    | `SECTIONS`, `organizationPath`                           | `src/lib/sections.ts`              |
 | Error text for the user               | `describeError`                                          | `src/lib/browser-api.ts`           |
 
-To change the look of the whole app, edit the tokens in `globals.css`. Add a component with `pnpm dlx shadcn add <name>`.
+To change the look of the whole app, edit the tokens in `globals.css` and run `pnpm generate`, which also updates the Keycloak login pages. Add a component with `pnpm dlx shadcn add <name>`.
 
 ## Rules
 

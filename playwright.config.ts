@@ -10,7 +10,7 @@ export default defineConfig({
   fullyParallel: true,
   forbidOnly: Boolean(process.env.CI),
   reporter: "list",
-  timeout: 30_000,
+  timeout: 15_000,
   // Uses the installed Chrome, so no extra browser has to be downloaded.
   use: { baseURL: "http://localhost:3000", channel: "chrome", trace: "retain-on-failure" },
   projects: [

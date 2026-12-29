@@ -7,7 +7,7 @@ async function logIn(page: Page, user: string) {
   await page.getByRole("link", { name: "Log in" }).click();
   await page.getByLabel(/username/i).fill(user);
   await page.getByRole("textbox", { name: "Password" }).fill(password);
-  await page.getByRole("button", { name: /sign in/i }).click();
+  await page.getByRole("button", { name: /sign in|log in/i }).click();
 }
 
 async function createOrganization(page: Page, project: string) {

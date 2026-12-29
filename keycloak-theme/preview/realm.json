@@ -1,0 +1,18 @@
+{
+  "realm": "preview",
+  "enabled": true,
+  "loginTheme": "bureauflow",
+  "registrationAllowed": true,
+  "resetPasswordAllowed": true,
+  "verifyEmail": true,
+  "loginWithEmailAllowed": true,
+  "smtpServer": { "host": "mail", "port": "1025", "from": "login@bureauflow.test" },
+  "clients": [
+    {
+      "clientId": "preview",
+      "publicClient": true,
+      "standardFlowEnabled": true,
+      "redirectUris": ["http://localhost:3000/login"]
+    }
+  ]
+}

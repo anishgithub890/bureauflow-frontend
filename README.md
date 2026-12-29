@@ -32,13 +32,13 @@ Use Chrome or Firefox: Safari may refuse Secure cookies on `http://localhost`. P
 
 ## Work on it
 
-| Command                                      | Purpose                                                                                                                             |
-| -------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------- |
-| `pnpm test`, `pnpm coverage`                 | Unit, integration and component tests (needs the session store: `docker compose up -d --wait`)                                      |
-| `pnpm e2e`                                   | Browser tests with real login, in your installed Chrome. Needs the backend. Each run adds test organizations to your local database |
-| `pnpm lint`, `pnpm typecheck`, `pnpm format` | Code checks                                                                                                                         |
-| `pnpm build`                                 | Production build                                                                                                                    |
-| `pnpm sync-contract && pnpm generate`        | Take the backend's latest committed API contract and regenerate the types                                                           |
+| Command                                      | Purpose                                                                                                                                                      |
+| -------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `pnpm test`, `pnpm coverage`                 | Unit, integration and component tests (needs the session store: `docker compose up -d --wait`)                                                               |
+| `pnpm e2e`                                   | Browser tests with real login, in your installed Chrome. Needs the backend and `pnpm theme:preview`. Each run adds test organizations to your local database |
+| `pnpm lint`, `pnpm typecheck`, `pnpm format` | Code checks                                                                                                                                                  |
+| `pnpm build`                                 | Production build                                                                                                                                             |
+| `pnpm sync-contract && pnpm generate`        | Take the backend's latest committed API contract and regenerate the types                                                                                    |
 
 | Path             | Content                                                        |
 | ---------------- | -------------------------------------------------------------- |

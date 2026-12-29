@@ -8,14 +8,16 @@
     "build": "next build",
     "start": "next start",
     "sync-contract": "sh scripts/sync-contract.sh",
-    "generate": "openapi-typescript api/openapi.yaml --output src/generated/api.ts && node scripts/generate-operations.mjs",
-    "generate:check": "pnpm generate && git diff --exit-code -- src/generated",
+    "generate": "openapi-typescript api/openapi.yaml --output src/generated/api.ts && node scripts/generate-operations.mjs && node scripts/generate-theme.mjs",
+    "generate:check": "pnpm generate && git diff --exit-code -- src/generated keycloak-theme",
     "format": "prettier --write .",
     "format:check": "prettier --check .",
     "lint": "eslint --max-warnings 0",
     "typecheck": "next typegen && tsc --noEmit",
     "test": "vitest run",
     "coverage": "vitest run --coverage",
+    "theme:preview": "docker compose --file keycloak-theme/preview/compose.yaml up --detach --wait",
+    "theme:stop": "docker compose --file keycloak-theme/preview/compose.yaml down",
     "e2e": "playwright test"
   },
   "dependencies": {
